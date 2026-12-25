@@ -16,7 +16,7 @@ public final class StoredIota {
     }
 
     public static StoredIota of(Iota iota) {
-        return new StoredIota(IotaType.serialize(iota));
+        return new StoredIota(com.bluup.manifestation.common.HexData.serialize(iota));
     }
 
     public CompoundTag tag() {
@@ -24,7 +24,7 @@ public final class StoredIota {
     }
 
     public Iota toIota(ServerLevel world) {
-        return IotaType.deserialize(tag.copy(), world);
+        return com.bluup.manifestation.common.HexData.deserialize(tag.copy(), world);
     }
 
     public void write(FriendlyByteBuf buf) {

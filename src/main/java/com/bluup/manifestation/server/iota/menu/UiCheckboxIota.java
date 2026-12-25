@@ -10,14 +10,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class UiCheckboxIota extends Iota {
+public final class UiCheckboxIota extends IntentIota {
     private final Iota label;
     private final boolean checked;
     private final int depth;
     private final int size;
 
     public UiCheckboxIota(Iota label, boolean checked) {
-        super(ManifestationUiIotaTypes.UI_CHECKBOX, List.of(label, checked));
+        super(() -> ManifestationUiIotaTypes.UI_CHECKBOX);
         this.label = label;
         this.checked = checked;
         this.depth = label.depth() + 1;
@@ -33,7 +33,7 @@ public final class UiCheckboxIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -48,7 +48,7 @@ public final class UiCheckboxIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         NBTHelper.putBoolean(out, "checked", checked);
         return out;
     }

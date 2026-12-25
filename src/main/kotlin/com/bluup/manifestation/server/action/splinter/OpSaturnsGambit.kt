@@ -72,13 +72,13 @@ object OpSaturnsGambit : Action {
 
         SplinterRuntime.commitSummon(owner.server, summonResult)
 
-        val image2 = image.withUsedOp().copy(stack = stack)
+        val image2 = image.withUsedOp().copy(stack = at.petrak.hexcasting.api.utils.TreeList.from(stack))
         val sideEffects = if (summonResult.mediaCost > 0L) {
             listOf(OperatorSideEffect.ConsumeMedia(summonResult.mediaCost))
         } else {
             listOf()
         }
 
-        return OperationResult(image2, sideEffects, continuation, HexEvalSounds.NORMAL_EXECUTE)
+        return OperationResult(image2, sideEffects, continuation, HexEvalSounds.NORMAL_EXECUTE.get())
     }
 }

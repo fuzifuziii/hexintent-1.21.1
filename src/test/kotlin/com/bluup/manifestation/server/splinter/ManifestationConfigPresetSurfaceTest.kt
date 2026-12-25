@@ -1,9 +1,9 @@
 package com.bluup.manifestation.server.splinter
 
 import com.bluup.manifestation.server.ManifestationConfig
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 
 class ManifestationConfigPresetSurfaceTest {
     @Test
@@ -27,7 +27,7 @@ class ManifestationConfigPresetSurfaceTest {
         val writable = ManifestationConfig::class.java.declaredClasses.firstOrNull {
             it.simpleName == "WritableConfig"
         }
-        assertTrue(writable != null)
+        checkNotNull(writable)
 
         val fieldNames = writable.declaredFields.map { it.name }.toSet()
         assertTrue("splinterPerformancePreset" in fieldNames)
@@ -39,7 +39,7 @@ class ManifestationConfigPresetSurfaceTest {
         val writableAdvanced = ManifestationConfig::class.java.declaredClasses.firstOrNull {
             it.simpleName == "WritableSplinterAdvancedConfig"
         }
-        assertTrue(writableAdvanced != null)
+        checkNotNull(writableAdvanced)
         val writableAdvancedFieldNames = writableAdvanced.declaredFields.map { it.name }.toSet()
         assertFalse("externalizedForEachInnerStepsPerEvaluate" in writableAdvancedFieldNames)
     }

@@ -156,7 +156,9 @@ class SplinterCasterBlock(properties: Properties) : BlockCircleComponent(propert
             return ControlFlow.Stop()
         }
 
-        if (pending.mediaCost > 0L && env.extractMedia(pending.mediaCost, true) > 0L) {
+        // Circle components do not return a ConsumeMedia side effect to the VM.
+        if (pending.mediaCost > 0L && (env.extractMedia(pending.mediaCost, true) > 0L ||
+                env.extractMedia(pending.mediaCost, false) > 0L)) {
             fakeThrowMishap(pos, bs, imageIn, env, MishapNotEnoughMedia(pending.mediaCost))
             return ControlFlow.Stop()
         }
@@ -185,7 +187,7 @@ class SplinterCasterBlock(properties: Properties) : BlockCircleComponent(propert
         }
 
         val holder = IXplatAbstractions.INSTANCE.findDataHolder(focus) ?: return listOf()
-        val datum = holder.readIota(level) ?: return listOf()
+        val datum = holder.readIota() ?: return listOf()
         if (datum is ListIota) {
             return datum.list.toList()
         }
@@ -212,7 +214,13 @@ class SplinterCasterBlock(properties: Properties) : BlockCircleComponent(propert
         }
     }
 
-    override fun use(
+    override fun useItemOn(stack: net.minecraft.world.item.ItemStack, state: BlockState, level: Level, pos: BlockPos,
+                           player: Player, hand: InteractionHand, hit: BlockHitResult): net.minecraft.world.ItemInteractionResult =
+        net.minecraft.world.ItemInteractionResult.valueOf(interact(state, level, pos, player, hand, hit).name.let {
+            if (it == "PASS") "SKIP_DEFAULT_BLOCK_INTERACTION" else it
+        })
+
+    private fun interact(
         state: BlockState,
         level: Level,
         pos: BlockPos,

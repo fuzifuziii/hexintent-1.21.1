@@ -64,7 +64,13 @@ class EquationSynthBlock(properties: Properties) : Block(properties), EntityBloc
         }
     }
 
-    override fun use(
+    override fun useItemOn(stack: net.minecraft.world.item.ItemStack, state: BlockState, level: Level, pos: BlockPos,
+                           player: Player, hand: InteractionHand, hit: BlockHitResult): net.minecraft.world.ItemInteractionResult =
+        net.minecraft.world.ItemInteractionResult.valueOf(interact(state, level, pos, player, hand, hit).name.let {
+            if (it == "PASS") "SKIP_DEFAULT_BLOCK_INTERACTION" else it
+        })
+
+    private fun interact(
         state: BlockState,
         level: Level,
         pos: BlockPos,

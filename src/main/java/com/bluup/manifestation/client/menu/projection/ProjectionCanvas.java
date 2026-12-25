@@ -15,8 +15,6 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -57,7 +55,7 @@ public final class ProjectionCanvas {
     private static ShaderInstance shader;
     @Nullable
     private static VertexBuffer quad;
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(2048));
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(2048));
     private static final List<Draw> DEFERRED = new ArrayList<>();
     private static boolean paintFailureLogged;
 
@@ -72,7 +70,7 @@ public final class ProjectionCanvas {
     }
 
     static void register() {
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new ShaderLoader());
+        com.bluup.manifestation.client.ManifestationClient.reloadListener(new ShaderLoader());
     }
 
     boolean painted() {
@@ -103,12 +101,12 @@ public final class ProjectionCanvas {
     boolean paint(MenuScreen screen, int mouseX, int mouseY, float partialTick, @Nullable Consumer<GuiGraphics> overlay) {
         Minecraft mc = Minecraft.getInstance();
         TextureTarget canvas = ensureTarget();
-        PoseStack modelView = RenderSystem.getModelViewStack();
+        var modelView = RenderSystem.getModelViewStack();
         float[] shaderColor = RenderSystem.getShaderColor().clone();
         boolean done = false;
 
         RenderSystem.backupProjectionMatrix();
-        modelView.pushPose();
+        modelView.pushMatrix();
         try {
             canvas.setClearColor(0.0f, 0.0f, 0.0f, 0.0f);
             RenderSystem.depthMask(true);
@@ -118,7 +116,7 @@ public final class ProjectionCanvas {
                 new Matrix4f().setOrtho(0.0f, SIZE, SIZE, 0.0f, 1000.0f, 21000.0f),
                 VertexSorting.ORTHOGRAPHIC_Z
             );
-            modelView.setIdentity();
+            modelView.identity();
             modelView.translate(0.0f, 0.0f, -11000.0f);
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -147,7 +145,7 @@ public final class ProjectionCanvas {
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
             RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
-            modelView.popPose();
+            modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.restoreProjectionMatrix();
             mc.getMainRenderTarget().bindWrite(true);
@@ -312,25 +310,20 @@ public final class ProjectionCanvas {
         if (existing != null) {
             return existing;
         }
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(-1.0, -1.0, 0.0).uv(0.0f, 0.0f).endVertex();
-        builder.vertex(1.0, -1.0, 0.0).uv(1.0f, 0.0f).endVertex();
-        builder.vertex(1.0, 1.0, 0.0).uv(1.0f, 1.0f).endVertex();
-        builder.vertex(-1.0, 1.0, 0.0).uv(0.0f, 1.0f).endVertex();
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        builder.addVertex(-1.0f, -1.0f, 0.0f).setUv(0.0f, 0.0f);
+        builder.addVertex(1.0f, -1.0f, 0.0f).setUv(1.0f, 0.0f);
+        builder.addVertex(1.0f, 1.0f, 0.0f).setUv(1.0f, 1.0f);
+        builder.addVertex(-1.0f, 1.0f, 0.0f).setUv(0.0f, 1.0f);
         VertexBuffer created = new VertexBuffer(VertexBuffer.Usage.STATIC);
         created.bind();
-        created.upload(builder.end());
+        created.upload(builder.buildOrThrow());
         VertexBuffer.unbind();
         quad = created;
         return created;
     }
 
-    private static final class ShaderLoader implements SimpleSynchronousResourceReloadListener {
-        @Override
-        public ResourceLocation getFabricId() {
-            return ID;
-        }
+    private static final class ShaderLoader implements net.minecraft.server.packs.resources.ResourceManagerReloadListener {
 
         @Override
         public void onResourceManagerReload(ResourceManager resourceManager) {

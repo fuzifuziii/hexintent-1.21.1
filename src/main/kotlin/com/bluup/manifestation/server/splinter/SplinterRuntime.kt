@@ -1,7 +1,7 @@
 package com.bluup.manifestation.server.splinter
 
 import at.petrak.hexcasting.api.HexAPI
-import at.petrak.hexcasting.api.casting.SpellList
+import at.petrak.hexcasting.api.utils.TreeList
 import at.petrak.hexcasting.api.casting.circles.BlockEntityAbstractImpetus
 import at.petrak.hexcasting.api.casting.circles.ICircleComponent
 import at.petrak.hexcasting.api.casting.eval.CastingEnvironment
@@ -23,11 +23,6 @@ import com.bluup.manifestation.common.ManifestationNetworking
 import com.bluup.manifestation.server.KotlinNbtCompat
 import com.bluup.manifestation.server.ManifestationConfig
 import com.bluup.manifestation.server.block.SplinterCasterBlock
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.Tag
@@ -81,15 +76,17 @@ object SplinterRuntime {
     }
 
     fun register() {
-        ServerTickEvents.END_SERVER_TICK.register(ServerTickEvents.EndTick { server ->
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post::class.java, { event ->
+            val server = event.server
             tick(server)
         })
 
-        ServerPlayerEvents.AFTER_RESPAWN.register(ServerPlayerEvents.AfterRespawn { _, newPlayer, _ ->
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone::class.java, { event ->
+            val newPlayer = event.entity as? ServerPlayer ?: return@addListener
             removeAll(newPlayer.server, newPlayer.uuid)
         })
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(ServerLifecycleEvents.ServerStopping { _ ->
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent::class.java, { event ->
             dirtyOwners.clear()
             ownerRecordCursors.clear()
             ownerRoundRobinCursor = 0
@@ -329,7 +326,7 @@ object SplinterRuntime {
 
         val payloadTags = payload.mapNotNull { iota ->
             throwIfOtherTrueNameEmbedded(iota, splinterOwner.player)
-            val serialized = IotaType.serialize(iota)
+            val serialized = com.bluup.manifestation.common.HexData.serialize(iota)
             if (serialized is CompoundTag) serialized.copy() else null
         }.toMutableList()
 
@@ -630,17 +627,17 @@ object SplinterRuntime {
     private fun splinterKillReason(record: SplinterStateStore.SplinterRecord, level: ServerLevel): String? {
         val gameTime = level.gameTime
         if (gameTime - record.createdGameTime > ManifestationConfig.splinterMaxLifetimeTicks()) {
-            return "it exceeded maximum lifetime"
+            return "lifetime"
         }
         if (gameTime - record.lastProgressGameTime > ManifestationConfig.splinterMaxNoProgressTicks()) {
-            return "it made no progress for too long"
+            return "progress"
         }
         val totalWorkUnits = maxOf(record.totalHexOpsRun, record.totalFrameStepsRun)
         if (totalWorkUnits > ManifestationConfig.splinterMaxTotalWorkUnits()) {
-            return "it exceeded maximum total work"
+            return "work"
         }
         if (record.overBudgetCount >= ManifestationConfig.splinterMaxOverBudgetBreaches()) {
-            return "it repeatedly exceeded emergency execution time"
+            return "time"
         }
         return null
     }
@@ -648,7 +645,7 @@ object SplinterRuntime {
     private fun notifyOwnerDispelled(server: MinecraftServer, record: SplinterStateStore.SplinterRecord, reason: String) {
         val ownerPlayer = server.playerList.getPlayer(record.owner) ?: return
         ownerPlayer.displayClientMessage(
-            Component.literal("Your splinter was dispelled because $reason."),
+            Component.translatable("message.manifestation.splinter.$reason"),
             false
         )
     }
@@ -1094,25 +1091,10 @@ object SplinterRuntime {
             ?: return ForEachConversionResult.Failed("input_serialize_failed")
         val bodyCodeTags = serializeIotasOrNull(foreachFrame.code.toList(), owner)
             ?: return ForEachConversionResult.Failed("body_serialize_failed")
-        val baseStackTags = when (val explicitBaseStack = foreachFrame.baseStack) {
-            null -> {
-                if (resolvedFrameIndex != 0) {
-                    Manifestation.LOGGER.warn(
-                        "Spliter - Deferring nested unsafe foreach with implicit base stack: id={}, frameIndex={}, liveRemaining={}, frameClasses={}, serializedTagTypes={}",
-                        record.id,
-                        resolvedFrameIndex,
-                        liveRemaining,
-                        frameClasses,
-                        serializedTagTypes
-                    )
-                    return ForEachConversionResult.NoConversion
-                }
-                null
-            }
-
-            else -> serializeIotasOrNull(explicitBaseStack, owner)
-                ?: return ForEachConversionResult.Failed("base_stack_serialize_failed")
-        }
+        val baseStackTags = serializeIotasOrNull(foreachFrame.contextStack, owner)
+            ?: return ForEachConversionResult.Failed("base_stack_serialize_failed")
+        val stashedStackTags = serializeIotasOrNull(foreachFrame.stashedStack, owner)
+            ?: return ForEachConversionResult.Failed("stashed_stack_serialize_failed")
         val accTags = serializeIotasOrNull(foreachFrame.acc, owner)
             ?: return ForEachConversionResult.Failed("accumulator_serialize_failed")
 
@@ -1148,6 +1130,7 @@ object SplinterRuntime {
                 totalCount = liveRemaining,
                 bodyCodeTags = bodyCodeTags,
                 baseStackTags = baseStackTags,
+                stashedStackTags = stashedStackTags,
                 accumulatorListId = accumulatorListId!!
             )
 
@@ -1219,10 +1202,7 @@ object SplinterRuntime {
         }
 
         val out = serializedTags.map { it.copy() }.toMutableList()
-        val replacementTag = CompoundTag().apply {
-            putString("hexcasting:type", ManifestationExternalizedForEachFrame.TYPE_ID)
-            put("hexcasting:data", replacementFrame.serializeToNBT())
-        }
+        val replacementTag = com.bluup.manifestation.common.HexData.encode(ContinuationFrame.Type.TYPED_CODEC, replacementFrame)
         out[frameIndex] = replacementTag
         return out
     }
@@ -1239,7 +1219,7 @@ object SplinterRuntime {
                 return null
             }
             val serialized = try {
-                IotaType.serialize(iota)
+                com.bluup.manifestation.common.HexData.serialize(iota)
             } catch (_: Throwable) {
                 return null
             }
@@ -1258,10 +1238,7 @@ object SplinterRuntime {
         if (continuationTagType(tag) != "hexcasting:foreach") {
             return -1
         }
-        if (!KotlinNbtCompat.contains(tag, "hexcasting:data", Tag.TAG_COMPOUND.toInt())) {
-            return -1
-        }
-        val frameData = KotlinNbtCompat.getCompound(tag, "hexcasting:data")
+        val frameData = if (tag.contains("hexcasting:data")) tag.getCompound("hexcasting:data") else tag
         if (!KotlinNbtCompat.contains(frameData, "data", Tag.TAG_LIST.toInt())) {
             return -1
         }
@@ -1355,7 +1332,7 @@ object SplinterRuntime {
         val payload = mutableListOf<Iota>()
         for (tag in record.payloadTags) {
             try {
-                val iota = IotaType.deserialize(tag.copy(), level)
+                val iota = com.bluup.manifestation.common.HexData.deserialize(tag.copy(), level)
                 if (iota != null) {
                     throwIfOtherTrueNameEmbedded(iota, owner)
                     payload.add(iota)
@@ -1369,15 +1346,17 @@ object SplinterRuntime {
     }
 
     private fun buildInitialContinuation(payload: List<Iota>): SpellContinuation.NotDone? {
-        val spellList = SpellList.LList(payload)
+        val spellList = TreeList.from(payload)
         val continuation = SpellContinuation.Done.pushFrame(FrameEvaluate(spellList, false))
         return continuation as? SpellContinuation.NotDone
     }
 
     private fun serializeContinuation(continuation: SpellContinuation): MutableList<CompoundTag> {
         val out = mutableListOf<CompoundTag>()
-        for (frameTag in continuation.getNBTFrames()) {
-            out.add(frameTag.copy())
+        var cursor = continuation
+        while (cursor is SpellContinuation.NotDone) {
+            out.add(com.bluup.manifestation.common.HexData.encode(ContinuationFrame.Type.TYPED_CODEC, cursor.frame))
+            cursor = cursor.next
         }
         return out
     }
@@ -1390,7 +1369,7 @@ object SplinterRuntime {
         var continuation: SpellContinuation = SpellContinuation.Done
         for (idx in tags.indices.reversed()) {
             val frame = try {
-                ContinuationFrame.fromNBT(tags[idx].copy(), level)
+                com.bluup.manifestation.common.HexData.decode(ContinuationFrame.Type.TYPED_CODEC, tags[idx])
             } catch (e: Throwable) {
                 Manifestation.LOGGER.warn(
                     "Manifestation: failed to deserialize splinter continuation frame at index {} of {}. type={}.",
@@ -1475,7 +1454,7 @@ object SplinterRuntime {
     }
 
     private fun serializeImage(image: CastingImage): CompoundTag {
-        return image.serializeToNbt().copy()
+        return com.bluup.manifestation.common.HexData.encode(CastingImage.CODEC, image).copy()
     }
 
     private fun deserializeImage(tag: CompoundTag?, level: ServerLevel): CastingImage? {
@@ -1483,7 +1462,7 @@ object SplinterRuntime {
             return null
         }
         return try {
-            CastingImage.loadFromNbt(tag.copy(), level)
+            com.bluup.manifestation.common.HexData.image(tag.copy(), level)
         } catch (_: Throwable) {
             null
         }
@@ -1524,7 +1503,7 @@ object SplinterRuntime {
     private fun levelForRecord(server: MinecraftServer, record: SplinterStateStore.SplinterRecord): ServerLevel? {
         val levelKey = ResourceKey.create(
             net.minecraft.core.registries.Registries.DIMENSION,
-            ResourceLocation(record.dimensionId)
+            ResourceLocation.parse(record.dimensionId)
         )
         return server.getLevel(levelKey)
     }
@@ -1568,7 +1547,7 @@ object SplinterRuntime {
         for (owner in owners) {
             val player = server.playerList.getPlayer(owner) ?: continue
             val records = store.allByOwner(owner).filter { it.allowRenew }
-            val buf = PacketByteBufs.create()
+            val buf = ManifestationNetworking.buffer()
             buf.writeVarInt(records.size)
             for (record in records) {
                 buf.writeUUID(record.id)
@@ -1578,15 +1557,12 @@ object SplinterRuntime {
                 buf.writeDouble(record.position.z)
                 buf.writeLong(record.castAtGameTime)
             }
-            ServerPlayNetworking.send(player, ManifestationNetworking.SPLINTER_SNAPSHOT_S2C, buf)
+            ManifestationNetworking.send(player, ManifestationNetworking.SPLINTER_SNAPSHOT_S2C, buf)
         }
     }
 
     private fun extractRavenmind(image: CastingImage): CompoundTag? {
-        if (!KotlinNbtCompat.contains(image.userData, HexAPI.RAVENMIND_USERDATA)) {
-            return null
-        }
-        return KotlinNbtCompat.getCompound(image.userData, HexAPI.RAVENMIND_USERDATA).copy()
+        return image.getComponent(at.petrak.hexcasting.common.lib.hex.HexImageComponents.RAVENMIND.get())?.let { com.bluup.manifestation.common.HexData.serialize(it) }
     }
 
     private fun buildStartingImage(ravenmind: CompoundTag?): CastingImage {
@@ -1594,15 +1570,13 @@ object SplinterRuntime {
             return CastingImage()
         }
 
-        val userData = CompoundTag()
-        KotlinNbtCompat.put(userData, HexAPI.RAVENMIND_USERDATA, ravenmind.copy())
-        return CastingImage().copy(userData = userData)
+        return CastingImage().withComponent(at.petrak.hexcasting.common.lib.hex.HexImageComponents.RAVENMIND.get(), com.bluup.manifestation.common.HexData.deserialize(ravenmind, null))
     }
 
     internal fun throwIfOtherTrueNameEmbedded(iota: Iota, caster: Player?) {
-        val trueName = MishapOthersName.getTrueNameFromDatum(iota, caster)
+        val trueName = MishapOthersName.getTrueNameMishapFromDatum((caster?.level() as? ServerLevel) ?: net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer()!!.overworld(), iota, caster)
         if (trueName != null) {
-            throw MishapOthersName(trueName)
+            throw trueName
         }
     }
 
@@ -1610,7 +1584,7 @@ object SplinterRuntime {
         if (ravenmind == null) {
             return
         }
-        val decoded = IotaType.deserialize(ravenmind.copy(), owner.level) ?: return
+        val decoded = com.bluup.manifestation.common.HexData.deserialize(ravenmind.copy(), owner.level) ?: return
         throwIfOtherTrueNameEmbedded(decoded, owner.player)
     }
 
@@ -1622,7 +1596,7 @@ object SplinterRuntime {
         if (ravenmind == null) {
             return null
         }
-        val decoded = IotaType.deserialize(ravenmind.copy(), level) ?: return null
+        val decoded = com.bluup.manifestation.common.HexData.deserialize(ravenmind.copy(), level) ?: return null
         throwIfOtherTrueNameEmbedded(decoded, caster)
         return ravenmind
     }

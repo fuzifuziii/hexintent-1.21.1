@@ -48,10 +48,9 @@ public final class EquationGpuCloud implements AutoCloseable {
             return false;
         }
         if (vbo == null || this.config == null || this.fingerprint != fingerprint || this.maxPoints != maxPoints) {
-            BufferBuilder builder = Tesselator.getInstance().getBuilder();
-            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             int count = EquationShaderLibrary.writeParameterQuads(builder, config, maxPoints);
-            BufferBuilder.RenderedBuffer rendered = builder.end();
+            com.mojang.blaze3d.vertex.MeshData rendered = builder.buildOrThrow();
             if (vbo == null) {
                 vbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
             }

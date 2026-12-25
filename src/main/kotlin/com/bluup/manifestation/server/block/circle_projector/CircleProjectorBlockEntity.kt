@@ -58,7 +58,9 @@ class CircleProjectorBlockEntity(
     }
 
     fun choose(chosen: CircleChoice): Boolean {
-        if (projection !== chosen.menu() || waitingImpetus == null || choice != null) {
+        val world = level as? ServerLevel ?: return false
+        // The projection may still be visible between the deadline and the next circle tick.
+        if (world.gameTime >= deadline || projection !== chosen.menu() || waitingImpetus == null || choice != null) {
             return false
         }
         choice = chosen
@@ -95,11 +97,11 @@ class CircleProjectorBlockEntity(
         }
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
         projection = ProjectedMenu.load(tag)
         waitingImpetus = if (KotlinNbtCompat.contains(tag, TAG_IMPETUS)) {
-            NbtUtils.readBlockPos(KotlinNbtCompat.getCompound(tag, TAG_IMPETUS))
+            NbtUtils.readBlockPos(tag, TAG_IMPETUS).orElse(null)
         } else {
             null
         }
@@ -112,14 +114,14 @@ class CircleProjectorBlockEntity(
         revision++
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         projection?.save(tag)
         writeWait(tag)
         choice?.let { KotlinNbtCompat.put(tag, TAG_CHOICE, it.save()) }
     }
 
-    override fun getUpdateTag(): CompoundTag {
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
         val tag = CompoundTag()
         KotlinNbtCompat.putBoolean(tag, TAG_SYNC, true)
         projection?.saveView(tag)

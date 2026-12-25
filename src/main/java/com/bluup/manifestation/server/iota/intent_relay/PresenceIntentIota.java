@@ -12,13 +12,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class PresenceIntentIota extends Iota {
+public final class PresenceIntentIota extends IntentIota {
     private final Vec3 position;
     private final Vec3 facing;
     private final String dimensionId;
 
     public PresenceIntentIota(Vec3 position, Vec3 facing, String dimensionId) {
-        super(ManifestationUiIotaTypes.PRESENCE_INTENT, List.of(position));
+        super(() -> ManifestationUiIotaTypes.PRESENCE_INTENT);
         this.position = sanitize(position);
         this.facing = sanitize(facing);
         this.dimensionId = dimensionId;
@@ -37,7 +37,7 @@ public final class PresenceIntentIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -56,8 +56,8 @@ public final class PresenceIntentIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "position", HexUtils.serializeToNBT(position));
-        NBTHelper.put(out, "facing", HexUtils.serializeToNBT(facing));
+        NBTHelper.put(out, "position", Vec3.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, position).getOrThrow());
+        NBTHelper.put(out, "facing", Vec3.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, facing).getOrThrow());
         NBTHelper.putString(out, "dimension", dimensionId);
         return out;
     }

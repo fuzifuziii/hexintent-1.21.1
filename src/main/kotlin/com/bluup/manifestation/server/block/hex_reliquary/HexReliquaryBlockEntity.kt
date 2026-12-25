@@ -29,7 +29,7 @@ class HexReliquaryBlockEntity(
 
     fun setSlot(slot: Int, iota: Iota, label: String) {
         val safeSlot = slot.coerceIn(0, HexReliquaryBlock.SLOT_COUNT - 1)
-        iotaTags[safeSlot] = IotaType.serialize(iota)
+        iotaTags[safeSlot] = com.bluup.manifestation.common.HexData.serialize(iota)
         labels[safeSlot] = if (label.isBlank()) defaultLabel(safeSlot) else label
         markUpdated()
     }
@@ -43,14 +43,14 @@ class HexReliquaryBlockEntity(
         val safeSlot = slot.coerceIn(0, HexReliquaryBlock.SLOT_COUNT - 1)
         val tag = iotaTags[safeSlot] ?: return null
         return try {
-            IotaType.deserialize(tag.copy(), level)
+            com.bluup.manifestation.common.HexData.deserialize(tag.copy(), level)
         } catch (_: Throwable) {
             null
         }
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
 
         for (i in 0 until HexReliquaryBlock.SLOT_COUNT) {
             labels[i] = defaultLabel(i)
@@ -81,13 +81,13 @@ class HexReliquaryBlockEntity(
         }
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         KotlinNbtCompat.put(tag, TAG_SLOTS, buildSlotsTag())
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        val tag = super.getUpdateTag()
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
+        val tag = super.getUpdateTag(lookup)
         KotlinNbtCompat.put(tag, TAG_SLOTS, buildSlotsTag())
         return tag
     }

@@ -1,13 +1,13 @@
 package com.bluup.manifestation.server.splinter
 
-import kotlin.test.Test
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertFalse
 
 class ManifestationSplinterFrameContextTest {
     @Test
     fun requireCurrentFailsOutsideContext() {
-        assertFailsWith<IllegalStateException> {
+        assertThrows(IllegalStateException::class.java) {
             ManifestationSplinterFrameContext.requireCurrent()
         }
     }

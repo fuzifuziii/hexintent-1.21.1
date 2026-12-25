@@ -7,8 +7,6 @@ import com.bluup.manifestation.common.equation.EquationEvaluator;
 import com.bluup.manifestation.common.equation.EquationParticleConfig;
 import com.bluup.manifestation.common.equation.EquationParticleGenerator;
 import com.bluup.manifestation.server.block.EquationSynthBlockEntity;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -534,7 +532,7 @@ public final class EquationSynthScreen extends Screen {
         frameY = (this.height - frameH) / 2;
         boolean compact = frameH < 320;
         rowH = compact ? 16 : 18;
-        rowGap = compact ? 4 : 6;
+        rowGap = frameH < 250 ? 2 : compact ? 4 : 6;
 
         int leftW = Mth.clamp(Math.round(frameW * 0.40f), 236, 330);
         colX = frameX + pad;
@@ -575,7 +573,7 @@ public final class EquationSynthScreen extends Screen {
         SynthWidgets.SynthButton help = new SynthWidgets.SynthButton(colX + colW - helpW, y, helpW, rowH,
             Component.literal("?"), false, b -> { });
         help.setTooltip(Tooltip.create(trc("help")));
-        help.setTooltipDelay(0);
+        help.setTooltipDelay(java.time.Duration.ZERO);
         shapeWidgets.add(addRenderableWidget(help));
 
         y += rowH + rowGap;
@@ -586,8 +584,9 @@ public final class EquationSynthScreen extends Screen {
         shapeWidgets.add(exprField(FieldId.Z, colX, y, colW, "z =", zExpr, v -> zExpr = v));
 
         y += rowH + rowGap + 4;
-        rangeMinX = colX + LABEL_W;
-        rangeHalfW = (colW - LABEL_W - 14) / 2;
+        int rangeLabelWidth = Mth.clamp(this.font.width(tr("sweep")) + 12, LABEL_W, colW / 3);
+        rangeMinX = colX + rangeLabelWidth;
+        rangeHalfW = (colW - rangeLabelWidth - 14) / 2;
         int maxX = rangeMinX + rangeHalfW + 14;
         int maxW = colX + colW - maxX;
         pathRowY = y;
@@ -595,7 +594,7 @@ public final class EquationSynthScreen extends Screen {
         shapeWidgets.add(numberField(FieldId.PATH_MAX, maxX, y, maxW, pathMax, v -> pathMax = v));
 
         y += rowH + rowGap;
-        SynthWidgets.ToggleChip sweepToggle = new SynthWidgets.ToggleChip(colX, y, LABEL_W - 6, rowH,
+        SynthWidgets.ToggleChip sweepToggle = new SynthWidgets.ToggleChip(colX, y, rangeLabelWidth - 6, rowH,
             trc("sweep"), () -> useSweep, b -> {
                 useSweep = !useSweep;
                 syncSweep();
@@ -721,7 +720,7 @@ public final class EquationSynthScreen extends Screen {
             expr.setMaxLength(MAX_EXPR_CHARS);
             expr.setFilter(v -> v.indexOf(';') < 0 && v.indexOf('=') < 0);
             expr.setValue(valueExprs[i]);
-            expr.moveCursorToStart();
+            expr.moveCursorToStart(false);
             expr.setResponder(v -> {
                 valueExprs[row] = v;
                 markDirty(false);
@@ -790,7 +789,7 @@ public final class EquationSynthScreen extends Screen {
         SynthWidgets.Field field = new SynthWidgets.Field(x, y, w, rowH, prefix, Component.literal(prefix));
         field.setMaxLength(MAX_EXPR_CHARS);
         field.setValue(value);
-        field.moveCursorToStart();
+        field.moveCursorToStart(false);
         field.setResponder(v -> {
             sink.accept(v);
             markDirty(false);
@@ -804,7 +803,7 @@ public final class EquationSynthScreen extends Screen {
         SynthWidgets.Field field = new SynthWidgets.Field(x, y, w, rowH, "", Component.literal(id.name()));
         field.setMaxLength(24);
         field.setValue(value);
-        field.moveCursorToStart();
+        field.moveCursorToStart(false);
         field.setResponder(v -> {
             sink.accept(v);
             markDirty(false);
@@ -974,7 +973,7 @@ public final class EquationSynthScreen extends Screen {
         for (FieldId id : FieldId.values()) {
             SynthWidgets.Field f = fields.get(id);
             if (f != null) {
-                f.moveCursorToStart();
+                f.moveCursorToStart(false);
             }
         }
         markDirty(true);
@@ -1194,7 +1193,7 @@ public final class EquationSynthScreen extends Screen {
         }
 
         float appear = easeOut(Mth.clamp(seconds / 0.35f, 0.0f, 1.0f));
-        renderBackground(g);
+        renderBackground(g, mouseX, mouseY, partialTick);
         float sigilRadius = Math.min(Math.max(frameW, frameH) * 0.5f + 30.0f, Math.min(this.width, this.height) * 0.5f - 4.0f);
         MenuPainter.sigil(g, this.width / 2.0f, this.height / 2.0f, sigilRadius, appear, 1.0f, P);
         drawFrame(g, seconds, appear);
@@ -1205,7 +1204,8 @@ public final class EquationSynthScreen extends Screen {
 
         int mx = pickerOpen ? -10000 : mouseX;
         int my = pickerOpen ? -10000 : mouseY;
-        super.render(g, mx, my, partialTick);
+        // Screen.render would blur the frame, labels and preview a second time.
+        for (var widget : renderables) widget.render(g, mx, my, partialTick);
         drawError(g);
 
         if (pickerOpen) {
@@ -1539,7 +1539,7 @@ public final class EquationSynthScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double amount) {
         if (pickerOpen) {
             int maxScroll = Math.max(0, SHAPES.length - pickerVisibleRows());
             pickerScroll = Mth.clamp(pickerScroll - (int) Math.signum(amount), 0, maxScroll);
@@ -1549,7 +1549,7 @@ public final class EquationSynthScreen extends Screen {
             renderer.zoom = Mth.clamp(renderer.zoom * (float) Math.pow(1.12, amount), 0.35f, 4.0f);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, amount);
+        return super.mouseScrolled(mouseX, mouseY, horizontal, amount);
     }
 
     @Override
@@ -1570,7 +1570,6 @@ public final class EquationSynthScreen extends Screen {
 
     @Override
     public void tick() {
-        fields.values().forEach(EditBox::tick);
         if (renderer.usingCpuFallback() && previewTimeDependent && previewConfig != null && !previewStale) {
             try {
                 renderer.uploadPositions(EquationParticleGenerator.generate(previewConfig,
@@ -1620,14 +1619,14 @@ public final class EquationSynthScreen extends Screen {
             return;
         }
 
-        var buf = PacketByteBufs.create();
+        var buf = ManifestationNetworking.buffer();
         buf.writeBlockPos(blockPos);
         buf.writeNbt(config.serializeToNbt());
         buf.writeUtf(animationPreset, 32);
         buf.writeDouble(animationSpeed);
         buf.writeDouble(renderDensity);
         buf.writeVarInt(durationTicks);
-        ClientPlayNetworking.send(ManifestationNetworking.WRITE_EQUATION_PARTICLE_C2S, buf);
+        ManifestationNetworking.send(ManifestationNetworking.WRITE_EQUATION_PARTICLE_C2S, buf);
         this.error = "";
     }
 

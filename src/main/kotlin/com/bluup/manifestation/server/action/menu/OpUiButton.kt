@@ -28,8 +28,8 @@ private fun buildButton(args: List<Iota>, keepOpen: Boolean): UiButtonIota {
     if (actionsIota !is ListIota) {
         throw MishapInvalidIota.ofType(actionsIota, 1, "list")
     }
-    if (!actionsIota.list.nonEmpty) {
-        throw MishapInvalidIota(actionsIota, 1, Component.literal("non-empty list"))
+    if (!actionsIota.list.isNotEmpty()) {
+        throw MishapInvalidIota(actionsIota, 1, Component.translatable("message.manifestation.non_empty_list"))
     }
 
     return UiButtonIota(label, actionsIota.list.toList(), keepOpen)

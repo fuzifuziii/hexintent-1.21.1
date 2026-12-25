@@ -10,11 +10,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 
-public final class MemoryIota extends Iota {
+public final class MemoryIota extends IntentIota {
     private final String id;
 
     public MemoryIota(String id) {
-        super(ManifestationUiIotaTypes.MEMORY, List.of(id));
+        super(() -> ManifestationUiIotaTypes.MEMORY);
         this.id = Objects.requireNonNull(id, "id");
     }
 
@@ -23,7 +23,7 @@ public final class MemoryIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 

@@ -123,7 +123,7 @@ class CircleSplinterCastEnv(
 
     override fun isEnlightened(): Boolean {
         val activator = circleActivator() ?: return true
-        val adv = world.server.advancements.getAdvancement(ENLIGHTENMENT_ADVANCEMENT) ?: return false
+        val adv = world.server.advancements.get(ENLIGHTENMENT_ADVANCEMENT) ?: return false
         return activator.advancements.getOrStartProgress(adv).isDone
     }
 
@@ -146,7 +146,7 @@ class CircleSplinterCastEnv(
             return true
         }
 
-        return impetus()?.executionState?.bounds?.contains(vec) == true
+        return impetus()?.executionState?.bounds?.aabb()?.contains(vec) == true
     }
 
     override fun hasEditPermissionsAtEnvironment(pos: BlockPos): Boolean = true
@@ -194,5 +194,6 @@ private class NoopMishapEnvironment(world: ServerLevel, player: ServerPlayer?) :
 
     override fun removeXp(amount: Int) {}
 
+    override fun nauseate(ticks: Int) {}
     override fun blind(ticks: Int) {}
 }

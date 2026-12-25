@@ -5,13 +5,23 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionHand
 import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 
 class MenuIntentStateTest {
+    companion object {
+        @JvmStatic
+        @org.junit.jupiter.api.BeforeAll
+        fun bootstrap() {
+            net.neoforged.fml.loading.LoadingModList.of(emptyList(), emptyList(), emptyList(), mutableListOf(), emptyMap())
+            net.minecraft.SharedConstants.tryDetectVersion()
+            net.minecraft.server.Bootstrap.bootStrap()
+        }
+    }
+
 
     @Test
     fun numericIdsMatchDefaultIndexWithinHexTolerance() {

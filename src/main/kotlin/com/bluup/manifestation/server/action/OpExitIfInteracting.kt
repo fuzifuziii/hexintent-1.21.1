@@ -23,7 +23,7 @@ object OpExitIfInteracting : Action {
 
         val image2 = image.withUsedOp()
         val newContinuation = if (shouldExit) SpellContinuation.Done else continuation
-        return OperationResult(image2, listOf(), newContinuation, HexEvalSounds.MUTE)
+        return OperationResult(image2, listOf(), newContinuation, HexEvalSounds.MUTE.get())
     }
 
     private fun aimedBlockHit(player: ServerPlayer): BlockHitResult? {
@@ -44,7 +44,10 @@ object OpExitIfInteracting : Action {
             return false
         }
 
-        val result = state.use(level, player, hand, blockHit)
+        val result = state.useItemOn(player.getItemInHand(hand), level, player, hand, blockHit).let { result ->
+                if (result == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == net.minecraft.world.InteractionHand.MAIN_HAND)
+                    state.useWithoutItem(level, player, blockHit) else result.result()
+            }
         return result.consumesAction()
     }
 }

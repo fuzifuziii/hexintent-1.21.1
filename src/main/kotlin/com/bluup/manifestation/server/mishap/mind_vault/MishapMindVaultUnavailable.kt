@@ -11,8 +11,7 @@ class MishapMindVaultUnavailable : Mishap() {
     override fun accentColor(ctx: CastingEnvironment, errorCtx: Context): FrozenPigment =
         dyeColor(DyeColor.RED)
 
-    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: MutableList<Iota>) {
-    }
+    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: at.petrak.hexcasting.api.utils.TreeList<Iota>) = stack
 
     override fun errorMessage(ctx: CastingEnvironment, errorCtx: Context): Component =
         error("manifestation.mind_vault_unavailable")

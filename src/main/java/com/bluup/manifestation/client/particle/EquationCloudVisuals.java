@@ -9,9 +9,6 @@ import com.bluup.manifestation.client.ManifestationClientLimits;
 import com.bluup.manifestation.server.ManifestationConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,9 +44,9 @@ public final class EquationCloudVisuals {
     private static final EquationGpuCloud.Draw GPU_DRAW = new EquationGpuCloud.Draw();
 
     public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(
+        ManifestationClient.receive(
             ManifestationNetworking.EQUATION_CLOUD_S2C,
-            (client, handler, buf, responseSender) -> {
+            (client, buf) -> {
                 String dimensionId = buf.readUtf();
                 UUID sourceId = buf.readUUID();
                 long id = buf.readLong();
@@ -99,8 +96,8 @@ public final class EquationCloudVisuals {
             }
         );
 
-        ClientTickEvents.END_CLIENT_TICK.register(EquationCloudVisuals::tick);
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> render(Minecraft.getInstance(), context.matrixStack()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> EquationCloudVisuals.tick(Minecraft.getInstance()));
+        com.bluup.manifestation.client.ManifestationClient.world(false, context -> render(Minecraft.getInstance(), context.getPoseStack()));
     }
 
     private static void tick(Minecraft mc) {
@@ -126,7 +123,7 @@ public final class EquationCloudVisuals {
 
         String currentDimension = mc.level.dimension().location().toString();
         long now = mc.level.getGameTime();
-        float animTime = now + mc.getFrameTime();
+        float animTime = now + mc.getTimer().getGameTimeDeltaPartialTick(false);
 
         Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         Camera mainCamera = mc.gameRenderer.getMainCamera();
@@ -148,7 +145,7 @@ public final class EquationCloudVisuals {
                     continue;
                 }
 
-                Vec3 origin = state.currentOrigin(now, mc, mc.getFrameTime());
+                Vec3 origin = state.currentOrigin(now, mc, mc.getTimer().getGameTimeDeltaPartialTick(false));
                 double dist = origin.distanceTo(camera);
 
                 if (state.config != null && state.gpu.prepare(state.config, state.configFingerprint,
@@ -419,31 +416,23 @@ public final class EquationCloudVisuals {
         float y3 = y - right.y + up.y;
         float z3 = z - right.z + up.z;
 
-        vc.vertex(mat, x0, y0, z0)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x1, y1, z1)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x2, y2, z2)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x3, y3, z3)
-            .color(r, g, b, alpha)
-            .endVertex();
+        vc.addVertex(mat, x0, y0, z0)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x1, y1, z1)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x2, y2, z2)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x3, y3, z3)
+            .setColor(r, g, b, alpha);
 
-        vc.vertex(mat, x3, y3, z3)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x2, y2, z2)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x1, y1, z1)
-            .color(r, g, b, alpha)
-            .endVertex();
-        vc.vertex(mat, x0, y0, z0)
-            .color(r, g, b, alpha)
-            .endVertex();
+        vc.addVertex(mat, x3, y3, z3)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x2, y2, z2)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x1, y1, z1)
+            .setColor(r, g, b, alpha);
+        vc.addVertex(mat, x0, y0, z0)
+            .setColor(r, g, b, alpha);
     }
 
     private static final class CloudState {

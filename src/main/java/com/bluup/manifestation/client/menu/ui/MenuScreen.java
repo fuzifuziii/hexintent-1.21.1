@@ -611,7 +611,7 @@ public final class MenuScreen extends Screen {
         }
 
         @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
             if (!this.isHoveredOrFocused()) {
                 return false;
             }
@@ -1660,8 +1660,8 @@ public final class MenuScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        return dismissing() || super.mouseScrolled(mouseX, mouseY, delta);
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
+        return dismissing() || super.mouseScrolled(mouseX, mouseY, horizontal, delta);
     }
 
     @Override
@@ -1681,8 +1681,6 @@ public final class MenuScreen extends Screen {
     public void tick() {
         super.tick();
         animTick++;
-        inputBoxes.values().forEach(EditBox::tick);
-        numericInputBoxes.values().forEach(EditBox::tick);
 
         if (dismissing() && Util.getMillis() - dismissAtMs >= (long) (DISMISS_SECONDS * 1000.0f)
             && this.minecraft != null && this.minecraft.screen == this) {
@@ -1716,7 +1714,7 @@ public final class MenuScreen extends Screen {
 
         if (host == null) {
             graphics.setColor(1.0f, 1.0f, 1.0f, backdrop);
-            this.renderBackground(graphics);
+            this.renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
 
@@ -1751,7 +1749,7 @@ public final class MenuScreen extends Screen {
         if (totalPages > 1) {
             drawPageIndicator(graphics);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        renderWidgets(graphics, mouseX, mouseY, partialTick);
         graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         if (dismissing()) {
@@ -1762,6 +1760,11 @@ public final class MenuScreen extends Screen {
         } else {
             renderRadialLabelTooltip(graphics, mouseX, mouseY);
         }
+    }
+
+    private void renderWidgets(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Screen.render in 1.21 also blurs the background, including our panel and projected canvas.
+        for (var widget : renderables) widget.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private void drawTooltip(GuiGraphics graphics, Component text, int mouseX, int mouseY) {
@@ -1793,7 +1796,7 @@ public final class MenuScreen extends Screen {
 
     private void renderClassic(GuiGraphics graphics, ClassicMenuArt art, int mouseX, int mouseY, float partialTick) {
         art.beginFrame(animTick, this.width, this.height);
-        this.renderBackground(graphics);
+        if (host == null) this.renderBackground(graphics, mouseX, mouseY, partialTick);
 
         float pulse = (Mth.sin((animTick + partialTick) / 10.0f) + 1.0f) * 0.5f;
         float intro = Mth.clamp((animTick + partialTick) / ClassicMenuArt.INTRO_TRACE_TICKS, 0.0f, 1.0f);
@@ -1841,7 +1844,7 @@ public final class MenuScreen extends Screen {
         }
         art.drawIntroVeil(graphics, panelX, panelY, panelW, panelH, intro);
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        renderWidgets(graphics, mouseX, mouseY, partialTick);
         renderRadialLabelTooltip(graphics, mouseX, mouseY);
     }
 

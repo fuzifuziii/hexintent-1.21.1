@@ -1,120 +1,176 @@
 plugins {
-    id 'fabric-loom' version '1.9-SNAPSHOT'
-    id 'org.jetbrains.kotlin.jvm' version '2.2.21'
-    id 'java'
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+    id 'org.jetbrains.kotlin.jvm' version '2.3.21'
 }
 
 version = project.mod_version
 group = project.maven_group
+base { archivesName = project.archives_base_name }
 
-base {
-    archivesName = project.archives_base_name
-}
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+kotlin { jvmToolchain(21) }
 
 repositories {
     mavenLocal()
-    maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
-    }
-    maven {
-        name = "Kosmx"
-        url = "https://maven.kosmx.dev/"
-    }
-    maven {
-        name = "Shedaniel"
-        url = "https://maven.shedaniel.me/"
-    }
-    maven {
-        name = "Ladysnake"
-        url = "https://maven.ladysnake.org/releases"
-    }
-    maven {
-        name = "DevsOS"
-        url = "https://mvn.devos.one/snapshots/"
-    }
-    maven {
-        name = "Hex Casting"
-        url = "https://maven.blamejared.com"
-    }
-    maven {
-        name = "Hexxy"
-        url = "https://maven.hexxy.media"
-    }
-    maven {
-        name = "Terraformers"
-        url = "https://maven.terraformersmc.com/"
-    }
-    maven {
-        name = "Pool"
-        url = "https://maven.pool.net.eu.org"
-    }
+    maven { url = 'https://maven.shedaniel.me/' }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://maven.parchmentmc.org' }
+    maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    maven { url = 'https://maven.hexxy.media' }
     mavenCentral()
+    maven { url = 'https://maven.architectury.dev/' }
+    exclusiveContent {
+        forRepository { flatDir { dirs 'libs', '../../hexgloop-1.21.1/libs', '../../hexdebug-1.21.1/libs' } }
+        filter { includeGroup 'libs' }
+    }
+}
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        smokeServer {
+            server()
+            sourceSet = sourceSets.gameTest
+            gameDirectory = layout.buildDirectory.dir('smokeServer')
+            programArgument '--nogui'
+            systemProperty 'manifestation.smoke', 'server'
+        }
+        smokeClient {
+            client()
+            sourceSet = sourceSets.gameTest
+            gameDirectory = layout.buildDirectory.dir('smokeClient')
+            programArgument '--quickPlayMultiplayer'
+            programArgument '127.0.0.1:25814'
+            systemProperty 'manifestation.smoke', 'client'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            gameDirectory = layout.buildDirectory.dir('gameTest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'minecraft'
+        }
+        configureEach { logLevel = org.slf4j.event.Level.INFO }
+    }
+    mods {
+        manifestation {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+configurations { runtimeClasspath.extendsFrom localRuntime }
+
+tasks.named('runSmokeServer').configure {
+    doFirst {
+        def dir = layout.buildDirectory.dir('smokeServer').get().asFile
+        dir.mkdirs()
+        new File(dir, 'server.properties').text = '''server-ip=127.0.0.1
+server-port=25814
+online-mode=false
+enforce-secure-profile=false
+view-distance=3
+simulation-distance=3
+level-type=minecraft:flat
+generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:grass_block","height":2}],"biome":"minecraft:plains"}
+gamemode=creative
+difficulty=peaceful
+'''
+    }
+}
+
+tasks.named('runSmokeClient').configure {
+    doFirst {
+        def dir = layout.buildDirectory.dir('smokeClient').get().asFile
+        dir.mkdirs()
+        new File(dir, 'options.txt').text = 'lang:ru_ru\nrenderDistance:4\nmaxFps:45\ntutorialStep:none\njoinedFirstServer:true\n'
+    }
+    doLast {
+        def log = layout.buildDirectory.file('smokeClient/logs/latest.log').get().asFile
+        if (!log.text.contains('Smoke: menu, equation preview, portal link and projector edit received')) {
+            throw new GradleException('Client closed before finishing the network test. See ' + log)
+        }
+    }
+}
+
+tasks.withType(JavaExec).matching { it.name == 'runServer' }.configureEach {
+    standardInput = System.in
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
-    modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
-    modImplementation "maven.modrinth:moreiotas:${project.moreiotas_modrinth_version}"
-
-    // Hex Casting must be present in dev runtime for runClient.
-    modImplementation "at.petra-k.hexcasting:hexcasting-fabric-${project.minecraft_version}:${project.hexcasting_version}"
-
-    // Explicit dev runtime companions required by Fabric mod metadata.
-    modLocalRuntime "dev.onyxstudios.cardinal-components-api:cardinal-components-base:${project.cardinal_components_version}"
-    modLocalRuntime "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:${project.cardinal_components_version}"
-    modLocalRuntime "dev.onyxstudios.cardinal-components-api:cardinal-components-item:${project.cardinal_components_version}"
-    modLocalRuntime "dev.onyxstudios.cardinal-components-api:cardinal-components-block:${project.cardinal_components_version}"
-    modLocalRuntime "at.petra-k.paucal:paucal-fabric-${project.minecraft_version}:${project.paucal_version}"
-    modLocalRuntime "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
-    modLocalRuntime "vazkii.patchouli:Patchouli:${project.minecraft_version}-${project.patchouli_version}-FABRIC"
-    modLocalRuntime "com.samsthenerd.inline:inline-fabric:${project.minecraft_version}-${project.inline_version}"
-    modLocalRuntime "miyucomics.hexpose:hexpose:${project.hexpose_version}"
-    modLocalRuntime "io.github.tropheusj:serialization-hooks:${project.serialization_hooks_version}"
-    modLocalRuntime "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_animator_version}"
-
-    // I've made hexical local as I couldn't find a published artifact
-    modCompileOnly "miyucomics.hexical:hexical:${project.hexical_maven_local_version}"
-    modLocalRuntime "miyucomics.hexical:hexical:${project.hexical_maven_local_version}"
-
-    testImplementation "org.jetbrains.kotlin:kotlin-test"
-    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    implementation "libs:hexcasting-neoforge-${minecraft_version}:${hexcasting_version}"
+    implementation "libs:paucal:${paucal_version}+${minecraft_version}-neoforge"
+    implementation "libs:moreiotas-${moreiotas_version}-${minecraft_version}-devel-pre-${moreiotas_pre_num}"
+    implementation "vazkii.patchouli:Patchouli:${minecraft_version}-${patchouli_version}-NEOFORGE"
+    implementation "thedarkcolour:kotlinforforge-neoforge:${kff_version}"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+    implementation "dev.architectury:architectury-neoforge:${architectury_api_version}"
+    localRuntime "maven.modrinth:inline:${minecraft_version}-${inline_version}-neoforge"
+    compileOnly "io.github.llamalad7:mixinextras-neoforge:${mixinextras_version}"
+    localRuntime 'maven.modrinth:caelus:7.0.1+1.21.1-neoforge'
+    localRuntime 'me.shedaniel.cloth:cloth-config-neoforge:15.0.140'
+    testImplementation files(sourceSets.main.compileClasspath)
+    // Bootstrap validates translated creative tabs using Minecraft's bundled en_us.json.
+    testRuntimeOnly configurations.runtimeClasspath.filter { it.name.endsWith('-aka-minecraft-resources.jar') }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.test {
+tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    // Gradle's Windows worker may not decode non-ASCII classpath entries.
+    doFirst {
+        if (System.getProperty('os.name').startsWith('Windows')) {
+            classpath = files(classpath.files.collect { entry ->
+                if (!entry.exists() || entry.absolutePath.chars().allMatch { it < 128 }) return entry
+                def staged = new File(System.getProperty('java.io.tmpdir'), "manifestation-tests-${Integer.toHexString(entry.absolutePath.hashCode())}")
+                project.sync { from entry; into staged }
+                entry.isDirectory() ? staged : new File(staged, entry.name)
+            })
+        }
+    }
 }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21; options.compilerArgs += ['-Xmaxerrs', '2000'] }
+
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def props = [
+        minecraft_version: minecraft_version,
+        minecraft_version_range: minecraft_version_range,
+        neo_version: neo_version,
+        loader_version_range: loader_version_range,
+        mod_id: 'manifestation',
+        mod_name: 'HexIntent',
+        mod_license: 'MIT',
+        mod_version: mod_version,
+        mod_authors: 'Bluup',
+        mod_description: 'Hex Casting addon for interactive intent menus and manifested constructs.'
+    ]
+    inputs.properties props
+    expand props
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
 
 processResources {
-    inputs.property "version", project.version
-    exclude "assets/manifestation/textures/block/old/**"
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
-    }
+    exclude 'assets/manifestation/textures/block/old/**'
 }
 
-tasks.withType(JavaCompile).configureEach {
-    it.options.release = 17
-}
-
-tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-}
-
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-
-jar {
-    from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}" }
-    }
-}
+java { withSourcesJar() }

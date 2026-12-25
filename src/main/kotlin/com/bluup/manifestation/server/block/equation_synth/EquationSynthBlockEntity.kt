@@ -46,7 +46,7 @@ class EquationSynthBlockEntity(
 
     fun setFocus(stack: ItemStack) {
         val normalized = if (stack.isEmpty) ItemStack.EMPTY else stack.copyWithCount(1)
-        if (ItemStack.isSameItemSameTags(focus, normalized)) {
+        if (ItemStack.isSameItemSameComponents(focus, normalized)) {
             return
         }
         focus = normalized
@@ -114,11 +114,11 @@ class EquationSynthBlockEntity(
         durationTicks: Int = this.cloudDurationTicks
     ): String? {
         if (focus.isEmpty) {
-            return "No focus inserted."
+            return "message.manifestation.equation.focus"
         }
 
         val holder = IXplatAbstractions.INSTANCE.findDataHolder(focus)
-            ?: return "Inserted item is not a writable focus."
+            ?: return "message.manifestation.equation.readonly"
 
         val normalized = config.normalized()
         val normalizedAnimationPreset = normalizeAnimationPreset(animationPreset)
@@ -154,7 +154,7 @@ class EquationSynthBlockEntity(
         )
 
         if (!holder.writeIota(iota, true)) {
-            return "Focus cannot store equation particle data."
+            return "message.manifestation.equation.refused"
         }
 
         holder.writeIota(iota, false)
@@ -175,10 +175,10 @@ class EquationSynthBlockEntity(
         refreshFromFocus(level)
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
         focus = if (KotlinNbtCompat.contains(tag, TAG_FOCUS, CompoundTag.TAG_COMPOUND.toInt())) {
-            ItemStack.of(KotlinNbtCompat.getCompound(tag, TAG_FOCUS))
+            ItemStack.parseOptional(lookup, KotlinNbtCompat.getCompound(tag, TAG_FOCUS))
         } else {
             ItemStack.EMPTY
         }
@@ -205,10 +205,10 @@ class EquationSynthBlockEntity(
         }
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         if (!focus.isEmpty) {
-            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(CompoundTag()))
+            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(lookup))
         }
         val preview = previewEquation
         if (preview != null) {
@@ -220,8 +220,8 @@ class EquationSynthBlockEntity(
         KotlinNbtCompat.putInt(tag, TAG_CLOUD_DURATION_TICKS, cloudDurationTicks)
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        return saveWithoutMetadata()
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
+        return saveWithoutMetadata(lookup)
     }
 
     override fun getUpdatePacket(): Packet<ClientGamePacketListener> {
@@ -280,7 +280,7 @@ class EquationSynthBlockEntity(
         }
 
         val holder = IXplatAbstractions.INSTANCE.findDataHolder(focus) ?: return null
-        val iota = holder.readIota(serverLevel) as? EquationParticleIota ?: return null
+        val iota = holder.readIota() as? EquationParticleIota ?: return null
         animationPreset = normalizeAnimationPreset(iota.animationPreset)
         animationSpeed = normalizeAnimationSpeed(iota.animationSpeed)
         cloudDurationTicks = normalizeDurationTicks(iota.durationTicks)

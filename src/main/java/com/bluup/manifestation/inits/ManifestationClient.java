@@ -20,13 +20,8 @@ import com.bluup.manifestation.server.ManifestationConfig;
 import com.bluup.manifestation.server.block.ManifestationBlocks;
 import com.bluup.manifestation.server.item.ManifestationItems;
 import com.bluup.manifestation.server.item.MemoryCrystalData;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -35,59 +30,82 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class ManifestationClient implements ClientModInitializer {
+@net.neoforged.fml.common.Mod(value = Manifestation.MOD_ID, dist = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ManifestationClient {
+    private static net.neoforged.bus.api.IEventBus modBus;
+    public static void reloadListener(net.minecraft.server.packs.resources.ResourceManagerReloadListener listener) {
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) -> e.registerReloadListener(listener));
+    }
+    public static void receive(net.minecraft.resources.ResourceLocation id,
+            java.util.function.BiConsumer<Minecraft, net.minecraft.network.FriendlyByteBuf> handler) {
+        ManifestationNetworking.client.put(id, buf -> handler.accept(Minecraft.getInstance(), buf));
+    }
+    public static void world(boolean start, java.util.function.Consumer<net.neoforged.neoforge.client.event.RenderLevelStageEvent> listener) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent e) -> {
+            if (e.getStage() == (start ? net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY : net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)) listener.accept(e);
+        });
+    }
 
     private static final int MAX_STATE_UPDATES = 1024;
 
-    @Override
-    public void onInitializeClient() {
+    public ManifestationClient(net.neoforged.bus.api.IEventBus bus) {
+        modBus = bus;
         Manifestation.LOGGER.info("Manifestation client initializing.");
-        ManifestationConfig.INSTANCE.load();
+        // NeoForge posts RegisterClientReloadListenersEvent before client setup.
+        MenuShaders.register();
+        MenuProjector.registerShaders();
+        EquationShaderLibrary.register();
+        CorridorPortalShader.register();
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> {
 
-        BlockRenderLayerMap.INSTANCE.putBlock(
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
             ManifestationBlocks.INTENT_RELAY_BLOCK,
             RenderType.cutout()
         );
-        BlockRenderLayerMap.INSTANCE.putBlock(
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
             ManifestationBlocks.CORRIDOR_PORTAL_BLOCK,
             RenderType.translucent()
         );
-        BlockRenderLayerMap.INSTANCE.putBlock(
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
             ManifestationBlocks.EQUATION_SYNTH_BLOCK,
             RenderType.cutout()
         );
-        BlockEntityRenderers.register(
+        }));
+        bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) -> {
+        event.registerBlockEntityRenderer(
             ManifestationBlocks.CORRIDOR_PORTAL_BLOCK_ENTITY,
             CorridorPortalBlockEntityRenderer::new
         );
-        BlockEntityRenderers.register(
+        event.registerBlockEntityRenderer(
             ManifestationBlocks.INTENT_RELAY_BLOCK_ENTITY,
             IntentRelayBlockEntityRenderer::new
         );
-        BlockEntityRenderers.register(
+        event.registerBlockEntityRenderer(
             ManifestationBlocks.MIND_VAULT_BLOCK_ENTITY,
             MindVaultBlockEntityRenderer::new
         );
-        BlockEntityRenderers.register(
+        event.registerBlockEntityRenderer(
             ManifestationBlocks.EQUATION_SYNTH_BLOCK_ENTITY,
             EquationSynthBlockEntityRenderer::new
         );
-        HexReliquaryLensOverlay.register();
-        IntentShifterLensOverlay.register();
-        MindVaultLensOverlay.register();
-        ProjectorLensOverlay.register();
-        IntentShifterRuneEffects.register();
-        SplinterVisuals.register();
-        HexTrailVisuals.register();
-        EquationCloudVisuals.register();
-        SpellCircleVisuals.register();
-        StaffBatteryHudOverlay.register();
-        MenuShaders.register();
-        MenuProjector.register();
-        EquationShaderLibrary.register();
-        CorridorPortalShader.register();
+        });
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> {
+            HexReliquaryLensOverlay.register();
+            IntentShifterLensOverlay.register();
+            MindVaultLensOverlay.register();
+            ProjectorLensOverlay.register();
+            IntentShifterRuneEffects.register();
+            SplinterVisuals.register();
+            HexTrailVisuals.register();
+            EquationCloudVisuals.register();
+            SpellCircleVisuals.register();
+            StaffBatteryHudOverlay.register();
+            MenuProjector.register();
+        }));
 
-        ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
+            var stack = e.getItemStack();
+            var lines = e.getToolTip();
             if (stack.isEmpty() || stack.is(ManifestationItems.MEMORY_CRYSTAL)) {
                 return;
             }
@@ -97,12 +115,20 @@ public final class ManifestationClient implements ClientModInitializer {
                 return;
             }
 
-            lines.add(Component.literal("Memory Crystal [" + memoryId + "]"));
+            lines.add(Component.translatable("item.manifestation.memory_crystal").append(" [" + memoryId + "]"));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(
+        receive(ManifestationNetworking.MENU_INVALIDATE_S2C, (client, buf) -> {
+            UUID token = buf.readUUID();
+            Component message = ManifestationNetworking.COMPONENT.decode(buf);
+            if (client.screen instanceof MenuScreen screen && screen.sessionToken().equals(token)) {
+                client.setScreen(null);
+                if (client.player != null) client.player.displayClientMessage(message, true);
+            }
+        });
+        ManifestationClient.receive(
                 ManifestationNetworking.SHOW_MENU_S2C,
-                (client, handler, buf, responseSender) -> {
+                (client, buf) -> {
                     final MenuPayload payload;
                     try {
                         payload = MenuPayload.read(buf);
@@ -116,9 +142,9 @@ public final class ManifestationClient implements ClientModInitializer {
                 }
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(
+        ManifestationClient.receive(
                 ManifestationNetworking.MENU_STATE_S2C,
-                (client, handler, buf, responseSender) -> {
+                (client, buf) -> {
                     final UUID token;
                     final Map<Integer, MenuEntryState> updates = new LinkedHashMap<>();
                     try {
@@ -145,9 +171,9 @@ public final class ManifestationClient implements ClientModInitializer {
                 }
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(
+        ManifestationClient.receive(
                 ManifestationNetworking.PROJECTOR_STATE_S2C,
-                (client, handler, buf, responseSender) -> {
+                (client, buf) -> {
                     final BlockPos pos;
                     final UUID menuId;
                     final boolean answer;
@@ -174,9 +200,9 @@ public final class ManifestationClient implements ClientModInitializer {
                 }
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(
+        ManifestationClient.receive(
                 ManifestationNetworking.OPEN_EQUATION_SYNTH_S2C,
-                (client, handler, buf, responseSender) -> {
+                (client, buf) -> {
                     final var pos = buf.readBlockPos();
                     client.execute(() -> client.setScreen(new EquationSynthScreen(pos)));
                 }

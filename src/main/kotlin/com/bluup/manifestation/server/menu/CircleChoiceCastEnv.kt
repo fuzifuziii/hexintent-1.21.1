@@ -17,8 +17,6 @@ class CircleChoiceCastEnv(
 
     override fun getCastingEntity(): LivingEntity? = chooser
 
-    @Deprecated("Deprecated in Java")
-    override fun getCaster(): ServerPlayer? = chooser
 
     override fun isEnlightened(): Boolean = CircleCastEnv(world, execState).isEnlightened
 
@@ -38,7 +36,7 @@ class CircleChoiceCastEnv(
                 return true
             }
         }
-        return execState.bounds.contains(vec)
+        return execState.bounds.aabb().contains(vec)
     }
 
     private companion object {

@@ -1,0 +1,8 @@
+{
+  hexdoc: {
+    manifestation: {
+      title: "Книга HexIntent",
+      description: "Руководство по HexIntent, дополнению для Hex Casting.",
+    },
+  },
+}

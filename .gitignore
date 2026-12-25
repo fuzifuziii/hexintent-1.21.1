@@ -31,6 +31,7 @@ buildNumber.properties
 bin/
 build/
 .gradle
+.kotlin/
 .gradletasknamecache
 gradle-app.setting
 !gradle-wrapper.jar
@@ -110,6 +111,7 @@ doc/src/hexdoc_hexintent/_export/generated/*
 !doc/src/hexdoc_hexintent/_export/generated/__init__.py
 
 run/
+/logs/
 
 # keep my notes and drafts out of the repo. 
 notes/

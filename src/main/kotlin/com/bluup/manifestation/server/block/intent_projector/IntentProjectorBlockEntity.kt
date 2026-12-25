@@ -46,7 +46,7 @@ class IntentProjectorBlockEntity(
         if (media < 0 || stack.isEmpty) {
             return 0L
         }
-        if (stack.item == HexItems.CREATIVE_UNLOCKER) {
+        if (stack.item == HexItems.CREATIVE_UNLOCKER.get()) {
             media = -1L
             stack.shrink(1)
             markUpdated()
@@ -64,7 +64,7 @@ class IntentProjectorBlockEntity(
         if (media < 0 || stack.isEmpty) {
             return false
         }
-        return stack.item == HexItems.CREATIVE_UNLOCKER || extractMedia(stack, MAX_MEDIA - media, true, true) > 0L
+        return stack.item == HexItems.CREATIVE_UNLOCKER.get() || extractMedia(stack, MAX_MEDIA - media, true, true) > 0L
     }
 
     fun payMedia(cost: Long, simulate: Boolean): Long {
@@ -87,7 +87,7 @@ class IntentProjectorBlockEntity(
 
     override fun writeable(): Boolean = true
 
-    override fun readIotaTag(): CompoundTag? = null
+    override fun readIota(): at.petrak.hexcasting.api.casting.iota.Iota? = null
 
     override fun writeIota(iota: Iota?, simulate: Boolean): Boolean {
         if (iota == null) {
@@ -129,20 +129,20 @@ class IntentProjectorBlockEntity(
         }
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
         projection = ProjectedMenu.load(tag)
         media = KotlinNbtCompat.getLong(tag, TAG_MEDIA)
         revision++
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         projection?.save(tag)
         KotlinNbtCompat.putLong(tag, TAG_MEDIA, media)
     }
 
-    override fun getUpdateTag(): CompoundTag {
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
         val tag = CompoundTag()
         KotlinNbtCompat.putBoolean(tag, TAG_SYNC, true)
         projection?.saveView(tag)

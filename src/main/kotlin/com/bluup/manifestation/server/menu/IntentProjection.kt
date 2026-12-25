@@ -102,7 +102,7 @@ object IntentProjection {
         val env = ProjectedMenuCastEnv(player, pos)
         val session = sessionFor(menu, env)
         val storedImage = menu.image() ?: CompoundTag()
-        val image = if (storedImage.isEmpty) CastingImage() else CastingImage.loadFromNbt(storedImage, level)
+        val image = if (storedImage.isEmpty) CastingImage() else com.bluup.manifestation.common.HexData.image(storedImage, level)
         MenuActionDispatcher.dispatchProjected(
             player, env, session, image, inputsFor(session, menu, iotas, inputOrder, level), iotas
         )
@@ -137,9 +137,9 @@ object IntentProjection {
         val chooser = level.getEntity(choice.chooser()) as? ServerPlayer
         val env = CircleChoiceCastEnv(level, circle.circleState(), chooser)
         val session = sessionFor(menu, env)
-        val left = menu.image()?.takeIf { !it.isEmpty }?.let { CastingImage.loadFromNbt(it, level).stack } ?: emptyList()
+        val left = menu.image()?.takeIf { !it.isEmpty }?.let { com.bluup.manifestation.common.HexData.image(it, level).stack } ?: emptyList()
         val start = image.copy(
-            stack = image.stack + left + inputsFor(session, menu, iotas, choice.inputOrder(), level)
+            stack = at.petrak.hexcasting.api.utils.TreeList.from(image.stack + left + inputsFor(session, menu, iotas, choice.inputOrder(), level))
         )
         if (iotas.isEmpty()) {
             return start

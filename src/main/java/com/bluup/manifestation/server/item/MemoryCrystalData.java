@@ -31,11 +31,11 @@ public final class MemoryCrystalData {
     }
 
     public static boolean hasMemoryData(ItemStack stack) {
-        if (stack.isEmpty() || !NBTHelper.hasCompound(stack, TAG_MEMORY_ROOT)) {
+        if (stack.isEmpty() || !NBTHelper.hasCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT)) {
             return false;
         }
 
-        CompoundTag memory = NBTHelper.getCompound(stack, TAG_MEMORY_ROOT);
+        CompoundTag memory = NBTHelper.getCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT);
         return NBTHelper.hasString(memory, TAG_MEMORY_ID) && isValidMemoryId(NBTHelper.getString(memory, TAG_MEMORY_ID));
     }
 
@@ -48,48 +48,50 @@ public final class MemoryCrystalData {
 
         String generated = generateMemoryId();
         NBTHelper.putString(memory, TAG_MEMORY_ID, generated);
+        com.bluup.manifestation.common.ItemData.update(stack, tag -> tag.put(TAG_MEMORY_ROOT, memory));
         return generated;
     }
 
     public static @Nullable String getMemoryId(ItemStack stack) {
-        if (stack.isEmpty() || !NBTHelper.hasCompound(stack, TAG_MEMORY_ROOT)) {
+        if (stack.isEmpty() || !NBTHelper.hasCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT)) {
             return null;
         }
 
-        CompoundTag memory = NBTHelper.getCompound(stack, TAG_MEMORY_ROOT);
+        CompoundTag memory = NBTHelper.getCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT);
         String id = NBTHelper.getString(memory, TAG_MEMORY_ID);
         return isValidMemoryId(id) ? id : null;
     }
 
     public static void writeStoredIota(ItemStack stack, Iota iota) {
         CompoundTag memory = getOrCreateMemoryTag(stack);
-        NBTHelper.put(memory, TAG_MEMORY_PATTERNS, IotaType.serialize(iota));
+        NBTHelper.put(memory, TAG_MEMORY_PATTERNS, com.bluup.manifestation.common.HexData.serialize(iota));
+        com.bluup.manifestation.common.ItemData.update(stack, tag -> tag.put(TAG_MEMORY_ROOT, memory));
     }
 
     public static @Nullable Iota readStoredIota(ItemStack stack, ServerLevel world) {
-        if (stack.isEmpty() || !NBTHelper.hasCompound(stack, TAG_MEMORY_ROOT)) {
+        if (stack.isEmpty() || !NBTHelper.hasCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT)) {
             return null;
         }
 
-        CompoundTag memory = NBTHelper.getCompound(stack, TAG_MEMORY_ROOT);
+        CompoundTag memory = NBTHelper.getCompound(com.bluup.manifestation.common.ItemData.read(stack), TAG_MEMORY_ROOT);
         if (!NBTHelper.hasCompound(memory, TAG_MEMORY_PATTERNS)) {
             return new NullIota();
         }
 
-        return IotaType.deserialize(NBTHelper.getCompound(memory, TAG_MEMORY_PATTERNS), world);
+        return com.bluup.manifestation.common.HexData.deserialize(NBTHelper.getCompound(memory, TAG_MEMORY_PATTERNS), world);
     }
 
     public static void copyMemoryData(ItemStack from, ItemStack to) {
-        if (from.isEmpty() || to.isEmpty() || !NBTHelper.hasCompound(from, TAG_MEMORY_ROOT)) {
+        if (from.isEmpty() || to.isEmpty() || !NBTHelper.hasCompound(com.bluup.manifestation.common.ItemData.read(from), TAG_MEMORY_ROOT)) {
             return;
         }
 
-        CompoundTag copiedMemory = NBTHelper.getCompound(from, TAG_MEMORY_ROOT).copy();
-        NBTHelper.putCompound(to, TAG_MEMORY_ROOT, copiedMemory);
+        CompoundTag copiedMemory = NBTHelper.getCompound(com.bluup.manifestation.common.ItemData.read(from), TAG_MEMORY_ROOT).copy();
+        com.bluup.manifestation.common.ItemData.update(to, tag -> tag.put(TAG_MEMORY_ROOT, copiedMemory));
     }
 
     private static CompoundTag getOrCreateMemoryTag(ItemStack stack) {
-        return NBTHelper.getOrCreateCompound(stack, TAG_MEMORY_ROOT);
+        return com.bluup.manifestation.common.ItemData.read(stack).getCompound(TAG_MEMORY_ROOT);
     }
 
     private static boolean isValidMemoryId(String id) {

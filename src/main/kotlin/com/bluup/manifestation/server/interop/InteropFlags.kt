@@ -1,11 +1,10 @@
 package com.bluup.manifestation.server
 
 import com.bluup.manifestation.Manifestation
-import net.fabricmc.loader.api.FabricLoader
 
 object InteropFlags {
     @JvmField
-    val HEXICAL_INTEROP: Boolean = FabricLoader.getInstance().isModLoaded("hexical")
+    val HEXICAL_INTEROP: Boolean = net.neoforged.fml.ModList.get().isLoaded("hexical")
 
     fun logDetectedInterop() {
         if (HEXICAL_INTEROP) {

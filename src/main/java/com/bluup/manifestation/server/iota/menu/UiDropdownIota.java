@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class UiDropdownIota extends Iota {
+public final class UiDropdownIota extends IntentIota {
     private final Iota label;
     private final List<Iota> options;
     private final int selectedIndex;
@@ -20,7 +20,7 @@ public final class UiDropdownIota extends Iota {
     private final int size;
 
     public UiDropdownIota(Iota label, List<Iota> options, int selectedIndex) {
-        super(ManifestationUiIotaTypes.UI_DROPDOWN, List.of(label, List.copyOf(options), selectedIndex));
+        super(() -> ManifestationUiIotaTypes.UI_DROPDOWN);
         this.label = label;
         this.options = List.copyOf(options);
         this.selectedIndex = this.options.isEmpty()
@@ -51,7 +51,7 @@ public final class UiDropdownIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -68,10 +68,10 @@ public final class UiDropdownIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         ListTag optionTags = new ListTag();
         for (Iota option : options) {
-            optionTags.add(IotaType.serialize(option));
+            optionTags.add(com.bluup.manifestation.common.HexData.serialize(option));
         }
         NBTHelper.putList(out, "options", optionTags);
         NBTHelper.putInt(out, "selected", selectedIndex);

@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class UiNumericInputIota extends Iota {
+public final class UiNumericInputIota extends IntentIota {
     private final Iota label;
     private final boolean hasCurrent;
     private final double current;
@@ -18,10 +18,7 @@ public final class UiNumericInputIota extends Iota {
     private final int size;
 
     public UiNumericInputIota(Iota label, Double current) {
-        super(
-            ManifestationUiIotaTypes.UI_NUMERIC_INPUT,
-            List.of(label, current != null, current != null ? current : 0.0)
-        );
+        super(() -> ManifestationUiIotaTypes.UI_NUMERIC_INPUT);
         this.label = label;
         this.hasCurrent = current != null;
         this.current = current != null ? current : 0.0;
@@ -42,7 +39,7 @@ public final class UiNumericInputIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -59,7 +56,7 @@ public final class UiNumericInputIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         NBTHelper.putBoolean(out, "has_current", hasCurrent);
         if (hasCurrent) {
             NBTHelper.putDouble(out, "current", current);

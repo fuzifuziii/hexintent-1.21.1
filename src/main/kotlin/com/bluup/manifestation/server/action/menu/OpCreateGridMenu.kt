@@ -13,7 +13,7 @@ import com.bluup.manifestation.server.MenuReadingEnv
 import com.bluup.manifestation.server.MenuSessionRegistry
 import com.bluup.manifestation.server.mishap.MishapMenuOpenLoop
 import com.bluup.manifestation.server.mishap.MishapRequiresCasterWill
-import net.fabricmc.fabric.api.entity.FakePlayer
+import net.neoforged.neoforge.common.util.FakePlayer
 import net.minecraft.server.level.ServerPlayer
 
 object OpCreateGridMenu : Action {
@@ -35,7 +35,7 @@ object OpCreateGridMenu : Action {
             env.castingHand,
             MenuDispatchSourceResolver.fromEnvironment(env)
         )
-        val image2 = image.withUsedOp().copy(stack = stack)
+        val image2 = image.withUsedOp().copy(stack = at.petrak.hexcasting.api.utils.TreeList.from(stack))
         if (env is MenuReadingEnv) {
             return env.open(payload, image2)
         }
@@ -55,6 +55,6 @@ object OpCreateGridMenu : Action {
             null
         }
         ManifestationServer.sendMenuTo(caster, payload, circleContext, image2, env)
-        return OperationResult(image2, listOf(), continuation, HexEvalSounds.NORMAL_EXECUTE)
+        return OperationResult(image2, listOf(), continuation, HexEvalSounds.NORMAL_EXECUTE.get())
     }
 }

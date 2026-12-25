@@ -38,7 +38,7 @@ class PortalOwnershipStore : SavedData() {
         setDirty()
     }
 
-    override fun save(tag: CompoundTag): CompoundTag {
+    override fun save(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
         val list = ListTag()
         for ((owner, pair) in ownedPortalPairs) {
             val entry = CompoundTag()
@@ -57,11 +57,7 @@ class PortalOwnershipStore : SavedData() {
         private const val DATA_NAME = "manifestation_owned_portal_pairs"
 
         fun get(server: MinecraftServer): PortalOwnershipStore {
-            return server.overworld().dataStorage.computeIfAbsent(
-                ::load,
-                ::PortalOwnershipStore,
-                DATA_NAME
-            )
+            return server.overworld().dataStorage.computeIfAbsent(SavedData.Factory(::PortalOwnershipStore, { tag, _ -> load(tag) }, null), DATA_NAME)
         }
 
         private fun load(tag: CompoundTag): PortalOwnershipStore {

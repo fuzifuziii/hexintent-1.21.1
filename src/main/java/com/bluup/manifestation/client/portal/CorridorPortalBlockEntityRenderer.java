@@ -75,14 +75,14 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private static final float PERMANENT_RIM_WOBBLE_RATE = 2.05f;
     private static final int PERMANENT_REVEAL_COLUMNS = 24;
     private static final int PERMANENT_REVEAL_ROWS = 36;
-    private static final ResourceLocation THRESHOLD_GLYPH_SPRITE = new ResourceLocation("manifestation", "block/spell_circle");
-    private static final ResourceLocation PERMANENT_FRAME_GLOW_LEFT = new ResourceLocation("manifestation", "textures/block/permanent_threshold/inner_threshold_glow_left.png");
-    private static final ResourceLocation PERMANENT_FRAME_GLOW_RIGHT = new ResourceLocation("manifestation", "textures/block/permanent_threshold/inner_threshold_glow_right.png");
-    private static final ResourceLocation PERMANENT_PORTAL_BASE = new ResourceLocation("manifestation", "textures/block/permanent_threshold/portal_base_dark.png");
-    private static final ResourceLocation PERMANENT_PORTAL_MIST = new ResourceLocation("manifestation", "textures/block/permanent_threshold/portal_mist_layer.png");
-    private static final ResourceLocation PERMANENT_PORTAL_EDGE = new ResourceLocation("manifestation", "textures/block/permanent_threshold/portal_rect_edge_glow.png");
-    private static final ResourceLocation PERMANENT_PATCH_REVEAL_MASK = new ResourceLocation("manifestation", "textures/block/permanent_threshold/portal_patch_reveal_mask.png");
-    private static final ResourceLocation PERMANENT_PORTAL_RIPPLE = new ResourceLocation("manifestation", "textures/block/permanent_threshold/portal_ripple_lines.png");
+    private static final ResourceLocation THRESHOLD_GLYPH_SPRITE = ResourceLocation.fromNamespaceAndPath("manifestation", "block/spell_circle");
+    private static final ResourceLocation PERMANENT_FRAME_GLOW_LEFT = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/inner_threshold_glow_left.png");
+    private static final ResourceLocation PERMANENT_FRAME_GLOW_RIGHT = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/inner_threshold_glow_right.png");
+    private static final ResourceLocation PERMANENT_PORTAL_BASE = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/portal_base_dark.png");
+    private static final ResourceLocation PERMANENT_PORTAL_MIST = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/portal_mist_layer.png");
+    private static final ResourceLocation PERMANENT_PORTAL_EDGE = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/portal_rect_edge_glow.png");
+    private static final ResourceLocation PERMANENT_PATCH_REVEAL_MASK = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/portal_patch_reveal_mask.png");
+    private static final ResourceLocation PERMANENT_PORTAL_RIPPLE = ResourceLocation.fromNamespaceAndPath("manifestation", "textures/block/permanent_threshold/portal_ripple_lines.png");
     private static final double TICKS_PER_NANO = 20.0 / 1_000_000_000.0;
     private static final double MAX_CLIENT_TICK_LEAD = 8.0;
     private static final double SERVER_RESYNC_THRESHOLD = 2.5;
@@ -549,7 +549,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
 
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
         float halfW = HALF_WIDTH * scale;
         float halfH = HALF_HEIGHT * scale;
 
@@ -613,7 +613,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
 
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
         float halfW = HALF_WIDTH * scale;
         float halfH = HALF_HEIGHT * scale;
         if (halfW <= 0.0001f || halfH <= 0.0001f) {
@@ -636,7 +636,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawPermanentSquareInnerRimPass(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -774,7 +774,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawPermanentSquareRimCorner(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float z,
         float nz,
@@ -836,7 +836,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawPermanentTexturedLayer(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -878,7 +878,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawMaskedPermanentTexturedLayer(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -984,7 +984,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawMaskedPermanentColorLayer(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -1051,7 +1051,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawPermanentActiveBand(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -1232,7 +1232,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawDissolveLayer(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float halfW,
         float halfH,
@@ -1317,7 +1317,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
-            return mc.level.getGameTime() + (double) mc.getFrameTime();
+            return mc.level.getGameTime() + (double) mc.getTimer().getGameTimeDeltaPartialTick(false);
         }
 
         if (mc.player != null) {
@@ -1462,7 +1462,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1534,7 +1534,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1605,7 +1605,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1668,7 +1668,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1730,7 +1730,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1794,7 +1794,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawTrailWisp(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float cx,
         float cy,
         float nx,
@@ -1842,7 +1842,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -1907,7 +1907,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private static void quad3dBidirectional(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x0,
         float y0,
         float z0,
@@ -1987,7 +1987,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
 
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         vertex(vc, mat4, normal, -size, -size, Z_EPSILON + 0.0008f, 0.0f, 0.0f, outerR, outerG, outerB, alpha, light, 1.0f);
         vertex(vc, mat4, normal, size, -size, Z_EPSILON + 0.0008f, 1.0f, 0.0f, innerR, innerG, innerB, alpha, light, 1.0f);
@@ -2014,7 +2014,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     ) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfSize = THRESHOLD_HALF_SIZE * envelope;
         if (halfSize <= 0.0001f) {
@@ -2096,7 +2096,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private static void glyphQuadBidirectional(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x0,
         float y0,
         float x1,
@@ -2147,7 +2147,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private static void texturedQuadBidirectional(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x0,
         float y0,
         float x1,
@@ -2296,7 +2296,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
 
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat4 = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float halfH = HALF_HEIGHT * envelope * scale;
         float halfW = HALF_WIDTH * envelope * scale;
@@ -2322,7 +2322,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private void drawCornerAccent(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         int light,
         float z,
         float nz,
@@ -2406,7 +2406,7 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
     private static void quadBidirectional(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x0,
         float y0,
         float x1,
@@ -2476,13 +2476,13 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
         float y,
         float z
     ) {
-        vc.vertex(mat4, x, y, z).endVertex();
+        vc.addVertex(mat4, x, y, z);
     }
 
     private static void vertex(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x,
         float y,
         float z,
@@ -2495,19 +2495,18 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
         int light,
         float normalZ
     ) {
-        vc.vertex(mat4, x, y, z)
-            .color(r, g, b, a)
-            .uv(u, v)
-            .overlayCoords(0)
-            .uv2(light)
-            .normal(normal, 0.0f, 0.0f, normalZ)
-            .endVertex();
+        vc.addVertex(mat4, x, y, z)
+            .setColor(r, g, b, a)
+            .setUv(u, v)
+            .setOverlay(0)
+            .setLight(light)
+            .setNormal(normal, 0.0f, 0.0f, normalZ);
     }
 
     private static void vertex(
         VertexConsumer vc,
         Matrix4f mat4,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x,
         float y,
         float z,
@@ -2522,13 +2521,12 @@ public final class CorridorPortalBlockEntityRenderer implements BlockEntityRende
         float normalY,
         float normalZ
     ) {
-        vc.vertex(mat4, x, y, z)
-            .color(r, g, b, a)
-            .uv(u, v)
-            .overlayCoords(0)
-            .uv2(light)
-            .normal(normal, normalX, normalY, normalZ)
-            .endVertex();
+        vc.addVertex(mat4, x, y, z)
+            .setColor(r, g, b, a)
+            .setUv(u, v)
+            .setOverlay(0)
+            .setLight(light)
+            .setNormal(normal, normalX, normalY, normalZ);
     }
 
     private static final class AlphaMask {

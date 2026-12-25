@@ -26,10 +26,24 @@ public class ItemMindVault extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    protected boolean updateCustomBlockEntityTag(net.minecraft.core.BlockPos pos, Level level,
+            net.minecraft.world.entity.player.Player player, ItemStack stack,
+            net.minecraft.world.level.block.state.BlockState state) {
+        boolean updated = super.updateCustomBlockEntityTag(pos, level, player, stack, state);
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof com.bluup.manifestation.server.block.MindVaultBlockEntity vault)) return updated;
+        CompoundTag data = com.bluup.manifestation.common.ItemData.read(stack).getCompound("BlockEntityTag");
+        if (!data.contains(TAG_SLOTS, Tag.TAG_LIST)) return updated;
+        vault.loadCustomOnly(data, level.registryAccess());
+        vault.setChanged();
+        level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        return true;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
 
-        CompoundTag beTag = BlockItem.getBlockEntityData(stack);
+        CompoundTag beTag = com.bluup.manifestation.common.ItemData.read(stack).getCompound("BlockEntityTag");
         if (beTag == null) {
             return;
         }
@@ -78,7 +92,7 @@ public class ItemMindVault extends BlockItem {
             case 3 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.journeyman");
             case 4 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.expert");
             case 5 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.master");
-            default -> Component.literal("Level " + level);
+            default -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level", level);
         };
     }
 

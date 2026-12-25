@@ -11,8 +11,7 @@ class MishapRequiresStaffInHand : Mishap() {
     override fun accentColor(ctx: CastingEnvironment, errorCtx: Context): FrozenPigment =
         dyeColor(DyeColor.RED)
 
-    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: MutableList<Iota>) {
-    }
+    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: at.petrak.hexcasting.api.utils.TreeList<Iota>) = stack
 
     override fun errorMessage(ctx: CastingEnvironment, errorCtx: Context): Component =
         error("manifestation.requires_staff_in_hand")

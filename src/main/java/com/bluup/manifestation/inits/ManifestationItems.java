@@ -2,7 +2,6 @@ package com.bluup.manifestation.server.item;
 
 import at.petrak.hexcasting.common.items.ItemStaff;
 import com.bluup.manifestation.Manifestation;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -41,7 +40,10 @@ public final class ManifestationItems {
     }
 
     public static void register() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+    }
+
+    public static void creative(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent entries) {
+        if (entries.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             entries.accept(MEMORY_CRYSTAL);
             entries.accept(BLOSSOM_STAFF);
             entries.accept(DARK_FOREST_STAFF);
@@ -58,7 +60,7 @@ public final class ManifestationItems {
             entries.accept(SHADOW_STAFF);
             entries.accept(TOTEM_STAFF);
             entries.accept(WIND_STAFF);
-        });
+        }
     }
 
     private ManifestationItems() {

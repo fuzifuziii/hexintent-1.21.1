@@ -111,8 +111,8 @@ class MindVaultBlockEntity(
         return villager
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
 
         lockedProfessionId = if (KotlinNbtCompat.contains(tag, TAG_LOCKED_PROFESSION, CompoundTag.TAG_STRING.toInt())) {
             KotlinNbtCompat.getString(tag, TAG_LOCKED_PROFESSION)
@@ -135,8 +135,8 @@ class MindVaultBlockEntity(
         }
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         val professionId = lockedProfessionId
         if (!professionId.isNullOrBlank()) {
             KotlinNbtCompat.putString(tag, TAG_LOCKED_PROFESSION, professionId)
@@ -145,8 +145,8 @@ class MindVaultBlockEntity(
         KotlinNbtCompat.put(tag, TAG_SLOTS, buildSlotsTag())
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        val tag = super.getUpdateTag()
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
+        val tag = super.getUpdateTag(lookup)
         val professionId = lockedProfessionId
         if (!professionId.isNullOrBlank()) {
             KotlinNbtCompat.putString(tag, TAG_LOCKED_PROFESSION, professionId)

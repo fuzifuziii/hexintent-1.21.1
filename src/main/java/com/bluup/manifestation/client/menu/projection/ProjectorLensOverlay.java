@@ -31,7 +31,7 @@ public final class ProjectorLensOverlay {
                         "hexcasting.tooltip.media",
                         DUST_AMOUNT.format(projector.media() / (double) MediaConstants.DUST_UNIT)
                     );
-                lines.add(new Pair<>(new ItemStack(HexItems.AMETHYST_DUST), media));
+                lines.add(new Pair<>(new ItemStack(HexItems.AMETHYST_DUST.get()), media));
             }
         );
 

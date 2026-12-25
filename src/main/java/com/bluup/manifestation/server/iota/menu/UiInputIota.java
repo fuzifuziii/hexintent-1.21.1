@@ -10,13 +10,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class UiInputIota extends Iota {
+public final class UiInputIota extends IntentIota {
     private final Iota label;
     private final int depth;
     private final int size;
 
     public UiInputIota(Iota label) {
-        super(ManifestationUiIotaTypes.UI_INPUT, label);
+        super(() -> ManifestationUiIotaTypes.UI_INPUT);
         this.label = label;
         this.depth = label.depth() + 1;
         this.size = 1 + label.size();
@@ -27,7 +27,7 @@ public final class UiInputIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -39,7 +39,7 @@ public final class UiInputIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         return out;
     }
 

@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class UiIdentifiedIota extends Iota {
+public final class UiIdentifiedIota extends IntentIota {
     private final Iota id;
     private final Iota intent;
     private final int depth;
@@ -21,7 +21,7 @@ public final class UiIdentifiedIota extends Iota {
     }
 
     private UiIdentifiedIota(Iota id, Iota intent, boolean unwrapped) {
-        super(ManifestationUiIotaTypes.UI_IDENTIFIED, List.of(id, intent));
+        super(() -> ManifestationUiIotaTypes.UI_IDENTIFIED);
         this.id = id;
         this.intent = intent;
         this.depth = Math.max(id.depth(), intent.depth()) + 1;
@@ -37,7 +37,7 @@ public final class UiIdentifiedIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -51,8 +51,8 @@ public final class UiIdentifiedIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "id", IotaType.serialize(id));
-        NBTHelper.put(out, "intent", IotaType.serialize(intent));
+        NBTHelper.put(out, "id", com.bluup.manifestation.common.HexData.serialize(id));
+        NBTHelper.put(out, "intent", com.bluup.manifestation.common.HexData.serialize(intent));
         return out;
     }
 

@@ -20,7 +20,7 @@ object MenuIntentState {
     const val READ_STATE_ACTION = "read_intent_state"
 
     private val readStateSignature: String? by lazy {
-        HexActions.REGISTRY.get(Manifestation.id(READ_STATE_ACTION))?.prototype?.anglesSignature()
+        HexActions.REGISTRY.get(Manifestation.id(READ_STATE_ACTION))?.prototype?.signature?.toAnglesString()
     }
 
     fun idFrom(iota: Iota): MenuStateId? = when (iota) {
@@ -34,7 +34,7 @@ object MenuIntentState {
 
     fun usesStateRead(actions: List<Iota>): Boolean {
         val signature = readStateSignature ?: return false
-        return actions.any { it is PatternIota && it.pattern.anglesSignature() == signature }
+        return actions.any { it is PatternIota && it.pattern.signature.toAnglesString() == signature }
     }
 
     fun toIota(entry: MenuEntry, state: MenuEntryState, world: ServerLevel): Iota = when (entry.kind()) {

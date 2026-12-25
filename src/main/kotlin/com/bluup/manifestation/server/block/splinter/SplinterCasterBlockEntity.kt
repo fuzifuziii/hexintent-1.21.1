@@ -38,7 +38,7 @@ class SplinterCasterBlockEntity(
 
     fun setFocus(stack: ItemStack) {
         val normalized = if (stack.isEmpty) ItemStack.EMPTY else stack.copyWithCount(1)
-        if (ItemStack.isSameItemSameTags(focus, normalized)) {
+        if (ItemStack.isSameItemSameComponents(focus, normalized)) {
             return
         }
         focus = normalized
@@ -104,26 +104,26 @@ class SplinterCasterBlockEntity(
         }
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
-        focus = if (KotlinNbtCompat.contains(tag, TAG_FOCUS)) ItemStack.of(KotlinNbtCompat.getCompound(tag, TAG_FOCUS)) else ItemStack.EMPTY
+    override fun loadAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.loadAdditional(tag, lookup)
+        focus = if (KotlinNbtCompat.contains(tag, TAG_FOCUS)) ItemStack.parseOptional(lookup, KotlinNbtCompat.getCompound(tag, TAG_FOCUS)) else ItemStack.EMPTY
         waitingForSplinter = KotlinNbtCompat.getBoolean(tag, TAG_WAITING)
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
+    override fun saveAdditional(tag: CompoundTag, lookup: net.minecraft.core.HolderLookup.Provider) {
+        super.saveAdditional(tag, lookup)
         if (!focus.isEmpty) {
-            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(CompoundTag()))
+            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(lookup))
         }
         if (waitingForSplinter) {
             KotlinNbtCompat.putBoolean(tag, TAG_WAITING, true)
         }
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        val tag = super.getUpdateTag()
+    override fun getUpdateTag(lookup: net.minecraft.core.HolderLookup.Provider): CompoundTag {
+        val tag = super.getUpdateTag(lookup)
         if (!focus.isEmpty) {
-            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(CompoundTag()))
+            KotlinNbtCompat.put(tag, TAG_FOCUS, focus.save(lookup))
         }
         if (waitingForSplinter) {
             KotlinNbtCompat.putBoolean(tag, TAG_WAITING, true)

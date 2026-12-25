@@ -266,13 +266,12 @@ public final class MenuPainter {
         RenderSystem.setShader(() -> shader);
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(matrix, cx - m, cy - m, 0.0f).uv(-m, -m).endVertex();
-        builder.vertex(matrix, cx - m, cy + m, 0.0f).uv(-m, m).endVertex();
-        builder.vertex(matrix, cx + m, cy + m, 0.0f).uv(m, m).endVertex();
-        builder.vertex(matrix, cx + m, cy - m, 0.0f).uv(m, -m).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        builder.addVertex(matrix, cx - m, cy - m, 0.0f).setUv(-m, -m);
+        builder.addVertex(matrix, cx - m, cy + m, 0.0f).setUv(-m, m);
+        builder.addVertex(matrix, cx + m, cy + m, 0.0f).setUv(m, m);
+        builder.addVertex(matrix, cx + m, cy - m, 0.0f).setUv(m, -m);
+        BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
@@ -301,13 +300,12 @@ public final class MenuPainter {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(matrix, x0, y0, 0.0f).uv(u0, v0).endVertex();
-        builder.vertex(matrix, x0, y1, 0.0f).uv(u0, v1).endVertex();
-        builder.vertex(matrix, x1, y1, 0.0f).uv(u1, v1).endVertex();
-        builder.vertex(matrix, x1, y0, 0.0f).uv(u1, v0).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        builder.addVertex(matrix, x0, y0, 0.0f).setUv(u0, v0);
+        builder.addVertex(matrix, x0, y1, 0.0f).setUv(u0, v1);
+        builder.addVertex(matrix, x1, y1, 0.0f).setUv(u1, v1);
+        builder.addVertex(matrix, x1, y0, 0.0f).setUv(u1, v0);
+        BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.disableBlend();
     }
 
@@ -330,8 +328,7 @@ public final class MenuPainter {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         double gap = count > 1 ? Math.toRadians(1.5) : 0.0;
         for (int i = 0; i < count; i++) {
             int color = MenuPalette.mix(fill, hoverFill, at(hover, i));
@@ -353,15 +350,15 @@ public final class MenuPainter {
                 float iy1 = cy + (float) (Math.sin(a1) * inner);
                 float ox1 = cx + (float) (Math.cos(a1) * outer);
                 float oy1 = cy + (float) (Math.sin(a1) * outer);
-                builder.vertex(matrix, ix0, iy0, 0.0f).color(r, g, b, a).endVertex();
-                builder.vertex(matrix, ox0, oy0, 0.0f).color(r, g, b, a).endVertex();
-                builder.vertex(matrix, ix1, iy1, 0.0f).color(r, g, b, a).endVertex();
-                builder.vertex(matrix, ix1, iy1, 0.0f).color(r, g, b, a).endVertex();
-                builder.vertex(matrix, ox0, oy0, 0.0f).color(r, g, b, a).endVertex();
-                builder.vertex(matrix, ox1, oy1, 0.0f).color(r, g, b, a).endVertex();
+                builder.addVertex(matrix, ix0, iy0, 0.0f).setColor(r, g, b, a);
+                builder.addVertex(matrix, ox0, oy0, 0.0f).setColor(r, g, b, a);
+                builder.addVertex(matrix, ix1, iy1, 0.0f).setColor(r, g, b, a);
+                builder.addVertex(matrix, ix1, iy1, 0.0f).setColor(r, g, b, a);
+                builder.addVertex(matrix, ox0, oy0, 0.0f).setColor(r, g, b, a);
+                builder.addVertex(matrix, ox1, oy1, 0.0f).setColor(r, g, b, a);
             }
         }
-        BufferUploader.drawWithShader(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.disableBlend();
     }
 }

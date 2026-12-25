@@ -91,7 +91,7 @@ object OpManifestSplinter : Action {
                 throw MishapNotEnoughMedia(mediaCost)
             }
 
-            val image2 = image.withUsedOp().copy(stack = stack)
+            val image2 = image.withUsedOp().copy(stack = at.petrak.hexcasting.api.utils.TreeList.from(stack))
             val sideEffects = if (mediaCost > 0L) {
                 listOf(OperatorSideEffect.ConsumeMedia(mediaCost))
             } else {
@@ -102,7 +102,7 @@ object OpManifestSplinter : Action {
                 image2,
                 sideEffects,
                 continuation,
-                HexEvalSounds.NORMAL_EXECUTE
+                HexEvalSounds.NORMAL_EXECUTE.get()
             )
         }
 
@@ -131,7 +131,7 @@ object OpManifestSplinter : Action {
 
         SplinterRuntime.commitSummon(owner.server, summonResult)
 
-        val image2 = image.withUsedOp().copy(stack = stack)
+        val image2 = image.withUsedOp().copy(stack = at.petrak.hexcasting.api.utils.TreeList.from(stack))
         val sideEffects = if (summonResult.mediaCost > 0L) {
             listOf(OperatorSideEffect.ConsumeMedia(summonResult.mediaCost))
         } else {
@@ -142,7 +142,7 @@ object OpManifestSplinter : Action {
             image2,
             sideEffects,
             continuation,
-            HexEvalSounds.NORMAL_EXECUTE
+            HexEvalSounds.NORMAL_EXECUTE.get()
         )
     }
 

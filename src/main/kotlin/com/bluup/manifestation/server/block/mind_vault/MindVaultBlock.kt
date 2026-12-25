@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.StateDefinition
 
 class MindVaultBlock(properties: Properties) : HorizontalDirectionalBlock(properties), EntityBlock {
+    override fun codec(): com.mojang.serialization.MapCodec<MindVaultBlock> = simpleCodec(::MindVaultBlock)
     init {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH))
     }

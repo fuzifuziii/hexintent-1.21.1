@@ -11,9 +11,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +25,7 @@ import org.lwjgl.opengl.GL20;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class CorridorPortalShader implements SimpleSynchronousResourceReloadListener {
+public final class CorridorPortalShader implements net.minecraft.server.packs.resources.ResourceManagerReloadListener {
     public static final float SHAPE_TEAR = 0.0f;
     public static final float SHAPE_THRESHOLD = 1.0f;
 
@@ -73,8 +70,8 @@ public final class CorridorPortalShader implements SimpleSynchronousResourceRelo
     }
 
     public static void register() {
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new CorridorPortalShader());
-        WorldRenderEvents.START.register(context -> DEFERRED.clear());
+        com.bluup.manifestation.client.ManifestationClient.reloadListener(new CorridorPortalShader());
+        com.bluup.manifestation.client.ManifestationClient.world(true, context -> DEFERRED.clear());
     }
 
     public static boolean available() {
@@ -227,15 +224,14 @@ public final class CorridorPortalShader implements SimpleSynchronousResourceRelo
         if (existing != null) {
             return existing;
         }
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        builder.vertex(-1.0, -1.0, 0.0).endVertex();
-        builder.vertex(1.0, -1.0, 0.0).endVertex();
-        builder.vertex(1.0, 1.0, 0.0).endVertex();
-        builder.vertex(-1.0, 1.0, 0.0).endVertex();
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        builder.addVertex(-1.0f, -1.0f, 0.0f);
+        builder.addVertex(1.0f, -1.0f, 0.0f);
+        builder.addVertex(1.0f, 1.0f, 0.0f);
+        builder.addVertex(-1.0f, 1.0f, 0.0f);
         VertexBuffer created = new VertexBuffer(VertexBuffer.Usage.STATIC);
         created.bind();
-        created.upload(builder.end());
+        created.upload(builder.buildOrThrow());
         VertexBuffer.unbind();
         quad = created;
         return created;
@@ -253,10 +249,6 @@ public final class CorridorPortalShader implements SimpleSynchronousResourceRelo
         return (rgb & 0xFF) / 255.0f;
     }
 
-    @Override
-    public ResourceLocation getFabricId() {
-        return ID;
-    }
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {

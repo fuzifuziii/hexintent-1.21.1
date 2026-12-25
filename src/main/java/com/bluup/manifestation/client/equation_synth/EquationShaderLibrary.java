@@ -6,8 +6,6 @@ import com.bluup.manifestation.common.equation.EquationParticleConfig;
 import com.mojang.blaze3d.shaders.Program;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -65,11 +63,7 @@ public final class EquationShaderLibrary {
     }
 
     public static void register() {
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override
-            public ResourceLocation getFabricId() {
-                return Manifestation.id("equation_shaders");
-            }
+        com.bluup.manifestation.client.ManifestationClient.reloadListener(new net.minecraft.server.packs.resources.ResourceManagerReloadListener() {
 
             @Override
             public void onResourceManagerReload(ResourceManager resourceManager) {
@@ -147,10 +141,10 @@ public final class EquationShaderLibrary {
 
     static void quad(BufferBuilder b, float x, float y, float z, float r, float g, float bl, int index) {
         float base = index * 4.0f;
-        b.vertex(x, y, z).color(r, g, bl, 1.0f).uv(base - 1.0f, -1.0f).endVertex();
-        b.vertex(x, y, z).color(r, g, bl, 1.0f).uv(base - 1.0f, 1.0f).endVertex();
-        b.vertex(x, y, z).color(r, g, bl, 1.0f).uv(base + 1.0f, 1.0f).endVertex();
-        b.vertex(x, y, z).color(r, g, bl, 1.0f).uv(base + 1.0f, -1.0f).endVertex();
+        b.addVertex(x, y, z).setColor(r, g, bl, 1.0f).setUv(base - 1.0f, -1.0f);
+        b.addVertex(x, y, z).setColor(r, g, bl, 1.0f).setUv(base - 1.0f, 1.0f);
+        b.addVertex(x, y, z).setColor(r, g, bl, 1.0f).setUv(base + 1.0f, 1.0f);
+        b.addVertex(x, y, z).setColor(r, g, bl, 1.0f).setUv(base + 1.0f, -1.0f);
     }
 
     private static double lerp(double a, double b, double t) {
@@ -248,7 +242,7 @@ public final class EquationShaderLibrary {
             .append("{\n")
             .append("  \"vertex\": \"").append(name).append("\",\n")
             .append("  \"fragment\": \"").append(name).append("\",\n")
-            .append("  \"attributes\": [ \"Position\", \"Color\", \"UV0\" ],\n")
+            .append("  \"attributes\": [ \"Position\", \"UV0\", \"Color\" ],\n")
             .append("  \"blend\": { \"func\": \"add\", \"srcrgb\": \"srcalpha\", \"dstrgb\": \"1\" },\n")
             .append("  \"samplers\": [],\n")
             .append("  \"uniforms\": [\n")
@@ -267,7 +261,7 @@ public final class EquationShaderLibrary {
 
     static ShaderInstance compile(Variant variant, @Nullable Formula formula) throws Exception {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
-        Resource fragment = resources.getResourceOrThrow(new ResourceLocation("shaders/core/" + POINTS_FRAGMENT + ".fsh"));
+        Resource fragment = resources.getResourceOrThrow(ResourceLocation.parse("shaders/core/" + POINTS_FRAGMENT + ".fsh"));
         byte[] fragmentBytes;
         try (InputStream in = fragment.open()) {
             fragmentBytes = in.readAllBytes();
@@ -275,10 +269,10 @@ public final class EquationShaderLibrary {
 
         String name = GENERATED_PREFIX + NEXT_ID.incrementAndGet();
         Map<ResourceLocation, byte[]> generated = new HashMap<>();
-        generated.put(new ResourceLocation("shaders/core/" + name + ".json"), shaderJson(variant, name).getBytes(StandardCharsets.UTF_8));
-        generated.put(new ResourceLocation("shaders/core/" + name + ".vsh"),
+        generated.put(ResourceLocation.parse("shaders/core/" + name + ".json"), shaderJson(variant, name).getBytes(StandardCharsets.UTF_8));
+        generated.put(ResourceLocation.parse("shaders/core/" + name + ".vsh"),
             vertexSource(variant, formula).getBytes(StandardCharsets.UTF_8));
-        generated.put(new ResourceLocation("shaders/core/" + name + ".fsh"), fragmentBytes);
+        generated.put(ResourceLocation.parse("shaders/core/" + name + ".fsh"), fragmentBytes);
 
         ResourceProvider provider = location -> {
             byte[] bytes = generated.get(location);
@@ -289,7 +283,7 @@ public final class EquationShaderLibrary {
         };
 
         try {
-            return new ShaderInstance(provider, name, DefaultVertexFormat.POSITION_COLOR_TEX);
+            return new ShaderInstance(provider, name, DefaultVertexFormat.POSITION_TEX_COLOR);
         } catch (Exception e) {
             Program vertex = Program.Type.VERTEX.getPrograms().get(name);
             if (vertex != null) {

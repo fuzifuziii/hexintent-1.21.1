@@ -4,11 +4,6 @@ import com.bluup.manifestation.common.ManifestationNetworking
 import com.bluup.manifestation.common.menu.MenuEntryState
 import com.bluup.manifestation.common.menu.ProjectedMenu
 import com.bluup.manifestation.common.menu.ProjectionHost
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.core.BlockPos
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.server.level.ServerPlayer
@@ -25,8 +20,8 @@ object ProjectionSync {
     private val changed = LinkedHashMap<BlockEntity, Changes>()
 
     fun register() {
-        ServerTickEvents.END_SERVER_TICK.register(ServerTickEvents.EndTick { _ -> flush() })
-        ServerLifecycleEvents.SERVER_STOPPED.register(ServerLifecycleEvents.ServerStopped { _ -> changed.clear() })
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post::class.java, { event -> flush() })
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent::class.java, { event -> changed.clear() })
     }
 
     fun apply(host: BlockEntity, menu: ProjectedMenu, states: Map<Int, MenuEntryState>) {
@@ -50,7 +45,7 @@ object ProjectionSync {
     }
 
     fun answer(player: ServerPlayer, pos: BlockPos, menu: ProjectedMenu, entries: Collection<Int>) {
-        ServerPlayNetworking.send(player, ManifestationNetworking.PROJECTOR_STATE_S2C, write(pos, menu, entries, true))
+        ManifestationNetworking.send(player, ManifestationNetworking.PROJECTOR_STATE_S2C, write(pos, menu, entries, true))
     }
 
     private fun flush() {
@@ -63,8 +58,8 @@ object ProjectionSync {
                 continue
             }
             val buf = write(host.blockPos, menu, changes.entries, false)
-            for (viewer in PlayerLookup.tracking(host)) {
-                ServerPlayNetworking.send(viewer, ManifestationNetworking.PROJECTOR_STATE_S2C, buf)
+            for (viewer in (host.level as net.minecraft.server.level.ServerLevel).chunkSource.chunkMap.getPlayers(net.minecraft.world.level.ChunkPos(host.blockPos), false)) {
+                ManifestationNetworking.send(viewer, ManifestationNetworking.PROJECTOR_STATE_S2C, buf)
             }
         }
         changed.clear()
@@ -72,7 +67,7 @@ object ProjectionSync {
 
     private fun write(pos: BlockPos, menu: ProjectedMenu, entries: Collection<Int>, answer: Boolean): FriendlyByteBuf {
         val known = entries.filter { it in 0 until menu.size() }
-        val buf = PacketByteBufs.create()
+        val buf = ManifestationNetworking.buffer()
         buf.writeBlockPos(pos)
         buf.writeUUID(menu.id())
         buf.writeBoolean(answer)

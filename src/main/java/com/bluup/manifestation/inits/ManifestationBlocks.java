@@ -2,9 +2,6 @@ package com.bluup.manifestation.server.block;
 
 import com.bluup.manifestation.Manifestation;
 import com.bluup.manifestation.server.item.ItemMindVault;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
@@ -28,7 +25,7 @@ public final class ManifestationBlocks {
     );
 
     public static final CorridorPortalBlock CORRIDOR_PORTAL_BLOCK = new CorridorPortalBlock(
-        FabricBlockSettings.copyOf(Blocks.END_PORTAL_FRAME)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.END_PORTAL_FRAME)
             .strength(3.0f, 1200.0f)
             .noOcclusion()
             .sound(CORRIDOR_PORTAL_SOUND)
@@ -36,46 +33,46 @@ public final class ManifestationBlocks {
     );
 
     public static final IntentRelayBlock INTENT_RELAY_BLOCK = new IntentRelayBlock(
-        FabricBlockSettings.copyOf(Blocks.STONE_BUTTON)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BUTTON)
             .strength(0.4f)
             .noOcclusion()
     );
 
     public static final IntentRelayEmitterBlock INTENT_RELAY_EMITTER_BLOCK = new IntentRelayEmitterBlock(
-        FabricBlockSettings.copyOf(Blocks.REDSTONE_WIRE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_WIRE)
             .strength(0.0f)
             .noCollission()
             .noOcclusion()
     );
 
     public static final SplinterCasterBlock SPLINTER_CASTER_BLOCK = new SplinterCasterBlock(
-        FabricBlockSettings.copyOf(Blocks.DEEPSLATE_TILES)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_TILES)
             .strength(2.0f, 6.0f)
             .noOcclusion()
     );
 
     public static final HexReliquaryBlock HEX_RELIQUARY_BLOCK = new HexReliquaryBlock(
-        FabricBlockSettings.copyOf(Blocks.DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)
             .strength(2.5f, 6.0f)
             .requiresCorrectToolForDrops()
             .lightLevel(state -> state.getValue(HexReliquaryBlock.FRAME) == 0 ? 4 : 9)
     );
 
     public static final MindVaultBlock MIND_VAULT_BLOCK = new MindVaultBlock(
-        FabricBlockSettings.copyOf(Blocks.DEEPSLATE_BRICKS)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS)
             .strength(2.5f, 6.0f)
             .requiresCorrectToolForDrops()
     );
 
     public static final EquationSynthBlock EQUATION_SYNTH_BLOCK = new EquationSynthBlock(
-        FabricBlockSettings.copyOf(Blocks.POLISHED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_DEEPSLATE)
             .strength(2.0f, 6.0f)
             .noOcclusion()
             .requiresCorrectToolForDrops()
     );
 
     public static final IntentProjectorBlock INTENT_PROJECTOR_BLOCK = new IntentProjectorBlock(
-        FabricBlockSettings.copyOf(Blocks.DEEPSLATE_TILES)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_TILES)
             .strength(2.0f, 6.0f)
             .noOcclusion()
             .requiresCorrectToolForDrops()
@@ -84,7 +81,7 @@ public final class ManifestationBlocks {
     );
 
     public static final CircleProjectorBlock CIRCLE_PROJECTOR_BLOCK = new CircleProjectorBlock(
-        FabricBlockSettings.copyOf(Blocks.DEEPSLATE_TILES)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_TILES)
             .strength(2.0f, 6.0f)
             .noOcclusion()
             .requiresCorrectToolForDrops()
@@ -93,56 +90,56 @@ public final class ManifestationBlocks {
     );
 
     public static final Block PERMANENT_THRESHOLD_FRAME_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_FRAME_TOP_RIGHT_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_FRAME_BOTTOM_LEFT_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_FRAME_BOTTOM_RIGHT_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_PLINTH_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_SIDE_PILLAR_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_CAPSTONE_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
     );
 
     public static final Block PERMANENT_THRESHOLD_INNER_EDGE_BLOCK = new PermanentThresholdFrameBlock(
-        FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE)
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE)
             .strength(3.0f, 6.0f)
             .noLootTable()
             .requiresCorrectToolForDrops()
@@ -204,6 +201,9 @@ public final class ManifestationBlocks {
         Registry.register(BuiltInRegistries.BLOCK, Manifestation.id("permanent_threshold_side_pillar"), PERMANENT_THRESHOLD_SIDE_PILLAR_BLOCK);
         Registry.register(BuiltInRegistries.BLOCK, Manifestation.id("permanent_threshold_capstone"), PERMANENT_THRESHOLD_CAPSTONE_BLOCK);
         Registry.register(BuiltInRegistries.BLOCK, Manifestation.id("permanent_threshold_inner_edge"), PERMANENT_THRESHOLD_INNER_EDGE_BLOCK);
+    }
+
+    public static void registerItems() {
         Registry.register(BuiltInRegistries.ITEM, Manifestation.id("splinter_caster"), SPLINTER_CASTER_ITEM);
         Registry.register(BuiltInRegistries.ITEM, Manifestation.id("hex_box"), HEX_RELIQUARY_ITEM);
         Registry.register(BuiltInRegistries.ITEM, Manifestation.id("mind_vault"), MIND_VAULT_ITEM);
@@ -211,8 +211,10 @@ public final class ManifestationBlocks {
         Registry.register(BuiltInRegistries.ITEM, Manifestation.id("intent_projector"), INTENT_PROJECTOR_ITEM);
         Registry.register(BuiltInRegistries.ITEM, Manifestation.id("circle_projector"), CIRCLE_PROJECTOR_ITEM);
 
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries ->
-            {
+    }
+
+    public static void creative(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent entries) {
+        if (entries.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 entries.accept(SPLINTER_CASTER_ITEM);
                 entries.accept(HEX_RELIQUARY_ITEM);
                 entries.accept(MIND_VAULT_ITEM);
@@ -220,54 +222,55 @@ public final class ManifestationBlocks {
                 entries.accept(INTENT_PROJECTOR_ITEM);
                 entries.accept(CIRCLE_PROJECTOR_ITEM);
             }
-        );
+    }
 
+    public static void registerEntities() {
         CORRIDOR_PORTAL_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("corridor_portal"),
-            FabricBlockEntityTypeBuilder.create(CorridorPortalBlockEntity::new, CORRIDOR_PORTAL_BLOCK).build()
+            BlockEntityType.Builder.of(CorridorPortalBlockEntity::new, CORRIDOR_PORTAL_BLOCK).build(null)
         );
 
         INTENT_RELAY_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("intent_relay"),
-            FabricBlockEntityTypeBuilder.create(IntentRelayBlockEntity::new, INTENT_RELAY_BLOCK).build()
+            BlockEntityType.Builder.of(IntentRelayBlockEntity::new, INTENT_RELAY_BLOCK).build(null)
         );
 
         SPLINTER_CASTER_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("splinter_caster"),
-            FabricBlockEntityTypeBuilder.create(SplinterCasterBlockEntity::new, SPLINTER_CASTER_BLOCK).build()
+            BlockEntityType.Builder.of(SplinterCasterBlockEntity::new, SPLINTER_CASTER_BLOCK).build(null)
         );
 
         HEX_RELIQUARY_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("hex_box"),
-            FabricBlockEntityTypeBuilder.create(HexReliquaryBlockEntity::new, HEX_RELIQUARY_BLOCK).build()
+            BlockEntityType.Builder.of(HexReliquaryBlockEntity::new, HEX_RELIQUARY_BLOCK).build(null)
         );
 
         MIND_VAULT_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("mind_vault"),
-            FabricBlockEntityTypeBuilder.create(MindVaultBlockEntity::new, MIND_VAULT_BLOCK).build()
+            BlockEntityType.Builder.of(MindVaultBlockEntity::new, MIND_VAULT_BLOCK).build(null)
         );
 
         EQUATION_SYNTH_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("equation_synth"),
-            FabricBlockEntityTypeBuilder.create(EquationSynthBlockEntity::new, EQUATION_SYNTH_BLOCK).build()
+            BlockEntityType.Builder.of(EquationSynthBlockEntity::new, EQUATION_SYNTH_BLOCK).build(null)
         );
 
         INTENT_PROJECTOR_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("intent_projector"),
-            FabricBlockEntityTypeBuilder.create(IntentProjectorBlockEntity::new, INTENT_PROJECTOR_BLOCK).build()
+            BlockEntityType.Builder.of(IntentProjectorBlockEntity::new, INTENT_PROJECTOR_BLOCK).build(null)
         );
 
         CIRCLE_PROJECTOR_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Manifestation.id("circle_projector"),
-            FabricBlockEntityTypeBuilder.create(CircleProjectorBlockEntity::new, CIRCLE_PROJECTOR_BLOCK).build()
+            BlockEntityType.Builder.of(CircleProjectorBlockEntity::new, CIRCLE_PROJECTOR_BLOCK).build(null)
         );
 
     }

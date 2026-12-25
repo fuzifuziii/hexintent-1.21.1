@@ -11,14 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GameRendererProjectionMixin {
 
     @Inject(
-        method = "render(FJZ)V",
+        method = "render(Lnet/minecraft/client/DeltaTracker;Z)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"
+            target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"
         )
     )
-    private void manifestation$paintProjectedMenu(float partialTick, long nanoTime, boolean renderLevel, CallbackInfo ci) {
-        MenuProjector.renderFrame(partialTick);
+    private void manifestation$paintProjectedMenu(net.minecraft.client.DeltaTracker timer, boolean renderLevel, CallbackInfo ci) {
+        MenuProjector.renderFrame(timer.getGameTimeDeltaPartialTick(false));
     }
 
     @Inject(method = "pick(F)V", at = @At("TAIL"))

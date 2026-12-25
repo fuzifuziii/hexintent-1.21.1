@@ -84,7 +84,7 @@ public final class MindVaultLensOverlay {
             case 3 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.journeyman");
             case 4 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.expert");
             case 5 -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level.master");
-            default -> Component.literal("Level " + level);
+            default -> Component.translatable("hexcasting.tooltip.manifestation.mind_vault.level", level);
         };
     }
 

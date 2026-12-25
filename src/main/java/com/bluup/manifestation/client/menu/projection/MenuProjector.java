@@ -6,12 +6,6 @@ import com.bluup.manifestation.common.menu.MenuEntry;
 import com.bluup.manifestation.common.menu.MenuEntryState;
 import com.bluup.manifestation.common.menu.ProjectedMenu;
 import com.bluup.manifestation.common.menu.ProjectionHost;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -80,15 +74,18 @@ public final class MenuProjector {
     private MenuProjector() {
     }
 
-    public static void register() {
+    public static void registerShaders() {
         ProjectionCanvas.register();
-        ClientTickEvents.END_CLIENT_TICK.register(MenuProjector::tick);
-        WorldRenderEvents.START.register(context -> {
+    }
+
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> MenuProjector.tick(Minecraft.getInstance()));
+        com.bluup.manifestation.client.ManifestationClient.world(true, context -> {
             ProjectionCanvas.clearDeferred();
             ProjectionSparks.clearDeferred();
         });
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(MenuProjector::renderWorld);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MenuProjector::clear));
+        com.bluup.manifestation.client.ManifestationClient.world(false, MenuProjector::renderWorld);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> clear());
     }
 
     private static void tick(Minecraft mc) {
@@ -385,17 +382,17 @@ public final class MenuProjector {
         }
     }
 
-    private static void renderWorld(WorldRenderContext context) {
+    private static void renderWorld(net.neoforged.neoforge.client.event.RenderLevelStageEvent context) {
         renderPanels(context);
-        ProjectionSparks.draw(context.matrixStack(), context.camera(), context.tickDelta());
+        ProjectionSparks.draw(context.getPoseStack(), context.getCamera(), context.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
-    private static void renderPanels(WorldRenderContext context) {
-        ClientLevel level = context.world();
+    private static void renderPanels(net.neoforged.neoforge.client.event.RenderLevelStageEvent context) {
+        ClientLevel level = Minecraft.getInstance().level;
         if (level == null || projections.isEmpty()) {
             return;
         }
-        Frustum frustum = context.frustum();
+        Frustum frustum = context.getFrustum();
         List<Projection> shown = new ArrayList<>();
         for (Projection projection : projections.values()) {
             if (!projection.selected || !level.dimension().equals(projection.dimension)) {
@@ -408,7 +405,7 @@ public final class MenuProjector {
         }
         shown.sort(Comparator.comparingDouble((Projection projection) -> projection.distanceSq).reversed());
         for (Projection projection : shown) {
-            projection.canvas.draw(context.matrixStack(), context.camera(), projection.geometry);
+            projection.canvas.draw(context.getPoseStack(), context.getCamera(), projection.geometry);
         }
     }
 
@@ -481,7 +478,7 @@ public final class MenuProjector {
         }
         double delta = (mc.options.discreteMouseScroll().get() ? Math.signum(amount) : amount)
             * mc.options.mouseWheelSensitivity().get();
-        target.screen.mouseScrolled(target.canvasX, target.canvasY, delta);
+        target.screen.mouseScrolled(target.canvasX, target.canvasY, 0, delta);
         return true;
     }
 
@@ -605,7 +602,7 @@ public final class MenuProjector {
             if (edits.isEmpty()) {
                 return;
             }
-            FriendlyByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = ManifestationNetworking.buffer();
             buf.writeBlockPos(geometry.pos());
             buf.writeUUID(menuId);
             buf.writeVarInt(edits.size());
@@ -616,7 +613,7 @@ public final class MenuProjector {
                 buf.writeVarInt(index);
                 state.write(buf);
             });
-            ClientPlayNetworking.send(ManifestationNetworking.PROJECTOR_EDIT_C2S, buf);
+            ManifestationNetworking.send(ManifestationNetworking.PROJECTOR_EDIT_C2S, buf);
         }
 
         void answered(Set<Integer> indices) {
@@ -665,7 +662,7 @@ public final class MenuProjector {
             dispatched = true;
             ProjectionSparks.cast(geometry, touchPoint());
             sendEdits();
-            FriendlyByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = ManifestationNetworking.buffer();
             buf.writeBlockPos(geometry.pos());
             buf.writeUUID(menuId);
             buf.writeVarInt(entryIndex);
@@ -673,7 +670,7 @@ public final class MenuProjector {
             for (int index : inputOrder) {
                 buf.writeVarInt(index);
             }
-            ClientPlayNetworking.send(ManifestationNetworking.PROJECTOR_ACTION_C2S, buf);
+            ManifestationNetworking.send(ManifestationNetworking.PROJECTOR_ACTION_C2S, buf);
         }
     }
 }

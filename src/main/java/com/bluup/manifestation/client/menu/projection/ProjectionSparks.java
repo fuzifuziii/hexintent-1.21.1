@@ -187,20 +187,20 @@ final class ProjectionSparks {
         Minecraft mc = Minecraft.getInstance();
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
+        var modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
         try {
             RenderSystem.setProjectionMatrix(frame.projection(), sorting);
-            modelView.setIdentity();
-            modelView.mulPoseMatrix(frame.modelView());
+            modelView.identity();
+            modelView.mul(frame.modelView());
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setShader(GameRenderer::getParticleShader);
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
             Tesselator tesselator = Tesselator.getInstance();
-            BufferBuilder buffer = tesselator.getBuilder();
             ParticleRenderType type = live.get(0).getRenderType();
-            type.begin(buffer, mc.getTextureManager());
+            BufferBuilder buffer = type.begin(tesselator, mc.getTextureManager());
+            if (buffer == null) return;
             RenderSystem.setShaderTexture(2, fullBright().getId());
             for (Particle particle : live) {
                 particle.render(buffer, frame.camera(), frame.partialTick());
@@ -208,14 +208,15 @@ final class ProjectionSparks {
             BlendModeAccessor.manifestation$setLastApplied(
                 new BlendMode(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL14.GL_FUNC_ADD)
             );
-            type.end(tesselator);
+            var mesh = buffer.build();
+            if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
         } finally {
             BlendModeAccessor.manifestation$setLastApplied(null);
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
             mc.gameRenderer.lightTexture().turnOffLightLayer();
-            modelView.popPose();
+            modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(projection, sorting);
         }

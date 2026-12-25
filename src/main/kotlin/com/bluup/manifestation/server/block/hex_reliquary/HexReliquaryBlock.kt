@@ -52,7 +52,13 @@ class HexReliquaryBlock(properties: Properties) : Block(properties), EntityBlock
         return HexReliquaryBlockEntity(pos, state)
     }
 
-    override fun use(
+    override fun useItemOn(stack: net.minecraft.world.item.ItemStack, state: BlockState, level: Level, pos: BlockPos,
+                           player: Player, hand: InteractionHand, hit: BlockHitResult): net.minecraft.world.ItemInteractionResult =
+        net.minecraft.world.ItemInteractionResult.valueOf(interact(state, level, pos, player, hand, hit).name.let {
+            if (it == "PASS") "SKIP_DEFAULT_BLOCK_INTERACTION" else it
+        })
+
+    private fun interact(
         state: BlockState,
         level: Level,
         pos: BlockPos,
@@ -80,10 +86,10 @@ class HexReliquaryBlock(properties: Properties) : Block(properties), EntityBlock
         val holder = IXplatAbstractions.INSTANCE.findDataHolder(held) ?: return InteractionResult.PASS
         val serverLevel = level as ServerLevel
         val selected = state.getValue(CURRENT)
-        val incoming = holder.readIota(serverLevel)
+        val incoming = holder.readIota()
 
         if (incoming != null) {
-            val label = if (held.hasCustomHoverName()) {
+            val label = if (held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
                 held.hoverName.string.take(MAX_LABEL_LENGTH)
             } else {
                 Component.translatable("block.manifestation.hex_reliquary.slot_label_default", selected + 1).string
@@ -92,7 +98,7 @@ class HexReliquaryBlock(properties: Properties) : Block(properties), EntityBlock
             be.setSlot(selected, incoming, label)
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8f, 1.0f)
 
-            if (!held.hasCustomHoverName()) {
+            if (!held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
                 player.displayClientMessage(
                     Component.translatable("message.manifestation.hex_reliquary.rename_hint", selected + 1),
                     true

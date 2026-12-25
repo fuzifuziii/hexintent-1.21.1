@@ -152,7 +152,7 @@ public final class MindVaultBlockEntityRenderer implements BlockEntityRenderer<M
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
-        Matrix3f normal = pose.normal();
+        PoseStack.Pose normal = pose;
 
         float half = size * 0.5f;
         float x0 = cx - half;
@@ -174,7 +174,7 @@ public final class MindVaultBlockEntityRenderer implements BlockEntityRenderer<M
     private static void addVertex(
         VertexConsumer vc,
         Matrix4f mat,
-        Matrix3f normal,
+        PoseStack.Pose normal,
         float x,
         float y,
         float z,
@@ -182,12 +182,11 @@ public final class MindVaultBlockEntityRenderer implements BlockEntityRenderer<M
         float v,
         int packedLight
     ) {
-        vc.vertex(mat, x, y, z)
-            .color(255, 255, 255, 255)
-            .uv(u, v)
-            .overlayCoords(OverlayTexture.NO_OVERLAY)
-            .uv2(packedLight)
-            .normal(normal, 0.0f, 0.0f, 1.0f)
-            .endVertex();
+        vc.addVertex(mat, x, y, z)
+            .setColor(255, 255, 255, 255)
+            .setUv(u, v)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(packedLight)
+            .setNormal(normal, 0.0f, 0.0f, 1.0f);
     }
 }

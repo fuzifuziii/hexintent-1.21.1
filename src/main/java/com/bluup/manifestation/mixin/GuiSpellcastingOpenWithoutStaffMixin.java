@@ -17,7 +17,7 @@ public abstract class GuiSpellcastingOpenWithoutStaffMixin {
     @Shadow @Final private InteractionHand handOpenedWith;
 
     @Inject(
-        method = {"tick", "method_25393"},
+        method = "tick",
         at = @At(
             value = "INVOKE",
             target = "Lat/petrak/hexcasting/client/gui/GuiSpellcasting;closeForReal()V",

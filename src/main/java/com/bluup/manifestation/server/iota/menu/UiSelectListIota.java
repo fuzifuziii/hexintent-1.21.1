@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class UiSelectListIota extends Iota {
+public final class UiSelectListIota extends IntentIota {
     private final Iota label;
     private final List<Iota> options;
     private final int maxRows;
@@ -21,10 +21,7 @@ public final class UiSelectListIota extends Iota {
     private final int size;
 
     public UiSelectListIota(Iota label, List<Iota> options, int maxRows, boolean multiSelect) {
-        super(
-            ManifestationUiIotaTypes.UI_SELECT_LIST,
-            List.of(label, List.copyOf(options), maxRows, multiSelect)
-        );
+        super(() -> ManifestationUiIotaTypes.UI_SELECT_LIST);
         this.label = label;
         this.options = List.copyOf(options);
         this.maxRows = Math.max(1, Math.min(maxRows, 12));
@@ -59,7 +56,7 @@ public final class UiSelectListIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -77,11 +74,11 @@ public final class UiSelectListIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
 
         ListTag optionTags = new ListTag();
         for (Iota option : options) {
-            optionTags.add(IotaType.serialize(option));
+            optionTags.add(com.bluup.manifestation.common.HexData.serialize(option));
         }
         NBTHelper.putList(out, "options", optionTags);
         NBTHelper.putInt(out, "max_rows", maxRows);

@@ -19,7 +19,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Opens a portal bridging two locations together. For a permanent portal, it must be cast on the frame itself, as well as the Presence intent being on the frame itself.$(br2)$(l)Cost: 2 dust per second. 35 Charged Crystal on frame.$()"
+      "text": "hexcasting.page.manifestation.portals.open_corridor_portal.2"
     },
     {
       "type": "hexcasting:pattern",

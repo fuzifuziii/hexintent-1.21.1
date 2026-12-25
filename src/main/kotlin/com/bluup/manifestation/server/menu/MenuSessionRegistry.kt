@@ -8,8 +8,6 @@ import com.bluup.manifestation.common.menu.MenuEntry
 import com.bluup.manifestation.common.menu.MenuEntryState
 import com.bluup.manifestation.common.menu.MenuPayload
 import com.bluup.manifestation.common.menu.MenuStateId
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
@@ -215,7 +213,7 @@ object MenuSessionRegistry {
                 continue
             }
             val player = server.playerList.getPlayer(playerId) ?: continue
-            val buf = PacketByteBufs.create()
+            val buf = ManifestationNetworking.buffer()
             buf.writeUUID(session.token)
             buf.writeVarInt(updates.size)
             for ((index, state) in updates) {
@@ -223,7 +221,7 @@ object MenuSessionRegistry {
                 state.write(buf)
             }
             try {
-                ServerPlayNetworking.send(player, ManifestationNetworking.MENU_STATE_S2C, buf)
+                ManifestationNetworking.send(player, ManifestationNetworking.MENU_STATE_S2C, buf)
             } catch (t: Throwable) {
                 Manifestation.LOGGER.warn("MenuSessionRegistry: failed to send menu state update to {}", player.name.string, t)
             }
@@ -278,10 +276,10 @@ object MenuSessionRegistry {
     }
 
     private fun sendMenuInvalidated(player: ServerPlayer, token: UUID, message: Component) {
-        val buf = PacketByteBufs.create()
+        val buf = ManifestationNetworking.buffer()
         buf.writeUUID(token)
-        buf.writeComponent(message)
-        ServerPlayNetworking.send(player, ManifestationNetworking.MENU_INVALIDATE_S2C, buf)
+        com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.encode(buf, message)
+        ManifestationNetworking.send(player, ManifestationNetworking.MENU_INVALIDATE_S2C, buf)
     }
 
     private fun pruneExpired(nowMs: Long) {

@@ -24,8 +24,8 @@ class MenuReadingEnv(world: ServerLevel) : CastingEnvironment(world) {
         private set
 
     fun open(payload: MenuPayload, image: CastingImage): OperationResult {
-        opened = MenuHexReader.Menu(payload, image.withOverriddenUsedOps(0).serializeToNbt())
-        return OperationResult(image, listOf(), SpellContinuation.Done, HexEvalSounds.NORMAL_EXECUTE)
+        opened = MenuHexReader.Menu(payload, com.bluup.manifestation.common.HexData.encode(CastingImage.CODEC, image.withOverriddenUsedOps(0)))
+        return OperationResult(image, listOf(), SpellContinuation.Done, HexEvalSounds.NORMAL_EXECUTE.get())
     }
 
     override fun getCastingEntity(): LivingEntity? = null
@@ -70,6 +70,7 @@ class MenuReadingEnv(world: ServerLevel) : CastingEnvironment(world) {
 
         override fun removeXp(amount: Int) {}
 
+        override fun nauseate(ticks: Int) {}
         override fun blind(ticks: Int) {}
     }
 }

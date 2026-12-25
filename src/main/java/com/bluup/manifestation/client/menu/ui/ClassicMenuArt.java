@@ -543,8 +543,7 @@ final class ClassicMenuArt {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < steps; i++) {
             double a0 = Mth.lerp(i / (double) steps, start, end);
             double a1 = Mth.lerp((i + 1) / (double) steps, start, end);
@@ -557,14 +556,14 @@ final class ClassicMenuArt {
             float ox1 = cx + (float) (Math.cos(a1) * outer);
             float oy1 = cy + (float) (Math.sin(a1) * outer);
 
-            builder.vertex(matrix, ix0, iy0, 0.0f).color(r, g, b, a).endVertex();
-            builder.vertex(matrix, ox0, oy0, 0.0f).color(r, g, b, a).endVertex();
-            builder.vertex(matrix, ix1, iy1, 0.0f).color(r, g, b, a).endVertex();
-            builder.vertex(matrix, ix1, iy1, 0.0f).color(r, g, b, a).endVertex();
-            builder.vertex(matrix, ox0, oy0, 0.0f).color(r, g, b, a).endVertex();
-            builder.vertex(matrix, ox1, oy1, 0.0f).color(r, g, b, a).endVertex();
+            builder.addVertex(matrix, ix0, iy0, 0.0f).setColor(r, g, b, a);
+            builder.addVertex(matrix, ox0, oy0, 0.0f).setColor(r, g, b, a);
+            builder.addVertex(matrix, ix1, iy1, 0.0f).setColor(r, g, b, a);
+            builder.addVertex(matrix, ix1, iy1, 0.0f).setColor(r, g, b, a);
+            builder.addVertex(matrix, ox0, oy0, 0.0f).setColor(r, g, b, a);
+            builder.addVertex(matrix, ox1, oy1, 0.0f).setColor(r, g, b, a);
         }
-        BufferUploader.drawWithShader(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.disableBlend();
     }
 

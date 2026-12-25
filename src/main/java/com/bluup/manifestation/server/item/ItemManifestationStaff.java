@@ -34,21 +34,21 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
     private static final String TAG_RECHARGE_ACTIVE = "ManifestationStaffRechargeActive";
 
     protected static final AttributeModifier GRID_ZOOM_BONUS = new AttributeModifier(
-        UUID.fromString("fda8cbf8-b585-4be9-8ece-aa5ba95dc581"),
-        "Manifestation Staff Grid Zoom",
+        com.bluup.manifestation.Manifestation.id("grid_zoom"),
         0.5,
-        AttributeModifier.Operation.MULTIPLY_BASE
+        AttributeModifier.Operation.ADD_MULTIPLIED_BASE
     );
 
     protected static final AttributeModifier AMBIT_BONUS = new AttributeModifier(
-        UUID.fromString("1b5b45f1-3010-4f7e-bd7f-c45faa26d9a7"),
-        "Manifestation Staff Ambit",
+        com.bluup.manifestation.Manifestation.id("ambit"),
         4.0,
-        AttributeModifier.Operation.ADDITION
+        AttributeModifier.Operation.ADD_VALUE
     );
 
     public ItemManifestationStaff(Properties properties) {
-        super(properties);
+        super(properties.attributes(net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+            .add(HexAttributes.GRID_ZOOM, GRID_ZOOM_BONUS, net.minecraft.world.entity.EquipmentSlotGroup.HAND)
+            .add(HexAttributes.AMBIT_RADIUS, AMBIT_BONUS, net.minecraft.world.entity.EquipmentSlotGroup.HAND).build()));
     }
 
     @Override
@@ -64,7 +64,7 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
             return;
         }
 
-        if (stack.getTag() == null || !stack.getTag().contains(TAG_STORED_MEDIA, Tag.TAG_ANY_NUMERIC)) {
+        if (!com.bluup.manifestation.common.ItemData.read(stack).contains(TAG_STORED_MEDIA, Tag.TAG_ANY_NUMERIC)) {
             setMedia(stack, getMaxMedia(stack));
         }
 
@@ -72,17 +72,12 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
     }
 
     @Override
-    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
-        var out = HashMultimap.create(super.getDefaultAttributeModifiers(slot));
-        if (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND) {
-            out.put(HexAttributes.GRID_ZOOM, GRID_ZOOM_BONUS);
-            out.put(HexAttributes.AMBIT_RADIUS, AMBIT_BONUS);
-        }
-        return out;
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("tooltip.manifestation.staff.grid_zoom").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.manifestation.staff.empowered_ambit").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -93,7 +88,7 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
 
     @Override
     public long getMedia(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.bluup.manifestation.common.ItemData.read(stack);
         if (tag == null || !tag.contains(TAG_STORED_MEDIA, Tag.TAG_ANY_NUMERIC)) {
             return getMaxMedia(stack);
         }
@@ -107,17 +102,15 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
 
     @Override
     public void setMedia(ItemStack stack, long media) {
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.bluup.manifestation.common.ItemData.read(stack);
         long max = getMaxMedia(stack);
         long clamped = Math.max(0L, Math.min(media, max));
 
-        tag.putLong(TAG_STORED_MEDIA, clamped);
-
-        if (clamped >= max) {
-            tag.putBoolean(TAG_RECHARGE_ACTIVE, false);
-        } else {
-            tag.putBoolean(TAG_RECHARGE_ACTIVE, true);
-        }
+        com.bluup.manifestation.common.ItemData.update(stack, data -> {
+            data.putLong(TAG_STORED_MEDIA, clamped);
+            data.putBoolean(TAG_RECHARGE_ACTIVE, clamped < max);
+            if (clamped >= max) data.remove(TAG_RECHARGE_ANCHOR_TICK);
+        });
     }
 
     @Override
@@ -152,21 +145,12 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
         }
 
         long currentMedia = getMedia(stack);
-        CompoundTag tag = stack.getOrCreateTag();
-        if (currentMedia >= maxMedia) {
-            if (tag.getBoolean(TAG_RECHARGE_ACTIVE)) {
-                tag.putBoolean(TAG_RECHARGE_ACTIVE, false);
-            }
+        CompoundTag tag = com.bluup.manifestation.common.ItemData.read(stack);
+        if (currentMedia >= maxMedia) return;
+        if (!tag.contains(TAG_RECHARGE_ANCHOR_TICK)) {
+            com.bluup.manifestation.common.ItemData.update(stack, data -> data.putLong(TAG_RECHARGE_ANCHOR_TICK, gameTime));
             return;
         }
-
-        boolean rechargeActive = tag.getBoolean(TAG_RECHARGE_ACTIVE);
-        if (!rechargeActive || !tag.contains(TAG_RECHARGE_ANCHOR_TICK, Tag.TAG_ANY_NUMERIC)) {
-            tag.putBoolean(TAG_RECHARGE_ACTIVE, true);
-            tag.putLong(TAG_RECHARGE_ANCHOR_TICK, gameTime);
-            return;
-        }
-
         long anchorTick = tag.getLong(TAG_RECHARGE_ANCHOR_TICK);
         if (gameTime <= anchorTick) {
             return;
@@ -184,13 +168,9 @@ public class ItemManifestationStaff extends ItemStaff implements MediaHolderItem
             currentMedia += restored;
         }
 
-        if (currentMedia >= maxMedia) {
-            tag.putBoolean(TAG_RECHARGE_ACTIVE, false);
-            tag.putLong(TAG_RECHARGE_ANCHOR_TICK, gameTime);
-            return;
+        if (currentMedia < maxMedia) {
+            com.bluup.manifestation.common.ItemData.update(stack, data -> data.putLong(TAG_RECHARGE_ANCHOR_TICK, anchorTick + rechargeSteps * RECHARGE_INTERVAL_TICKS));
         }
-
-        tag.putLong(TAG_RECHARGE_ANCHOR_TICK, anchorTick + (rechargeSteps * RECHARGE_INTERVAL_TICKS));
     }
 
     private static String formatDust(long media) {

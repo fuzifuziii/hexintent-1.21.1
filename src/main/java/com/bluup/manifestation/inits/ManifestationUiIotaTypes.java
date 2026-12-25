@@ -21,13 +21,24 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 
 public final class ManifestationUiIotaTypes {
+    public abstract static class IntentType<T extends IntentIota> extends IotaType<T> {
+        public abstract T deserialize(Tag tag, ServerLevel world);
+        public abstract Component display(Tag tag);
+        @Override public com.mojang.serialization.MapCodec<T> codec() {
+            return CompoundTag.CODEC.<T>xmap(tag -> deserialize(tag, null), value -> (CompoundTag)value.serialize()).fieldOf("data");
+        }
+        @Override public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf,T> streamCodec() {
+            return net.minecraft.network.codec.ByteBufCodecs.fromCodecWithRegistries(codec().codec());
+        }
+    }
+
     private ManifestationUiIotaTypes() {
     }
 
     private static MutableComponent displayWithQuotedLabel(String name, Tag labelTag, ChatFormatting color) {
-        String labelText = IotaType.getDisplay(HexUtils.downcast(labelTag, CompoundTag.TYPE)).getString();
-        return Component.literal(name + "(\"")
-            .append(Component.literal(labelText).withStyle(ChatFormatting.WHITE))
+        var label = com.bluup.manifestation.common.HexData.getDisplay(HexUtils.downcast(labelTag, CompoundTag.TYPE));
+        return Component.translatable("hexcasting.action.manifestation:intent_" + name).append("(\"")
+            .append(label.copy().withStyle(ChatFormatting.WHITE))
             .append(Component.literal("\"").withStyle(color))
             .withStyle(color);
     }
@@ -40,7 +51,7 @@ public final class ManifestationUiIotaTypes {
         return Double.toString(value);
     }
 
-    public static final IotaType<UiButtonIota> UI_BUTTON = new IotaType<>() {
+    public static final IntentType<UiButtonIota> UI_BUTTON = new IntentType<>() {
         @Nullable
         @Override
         public UiButtonIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
@@ -48,11 +59,11 @@ public final class ManifestationUiIotaTypes {
             var labelTag = NBTHelper.getCompound(ctag, "label");
             var actionsTag = NBTHelper.getList(ctag, "actions", Tag.TAG_COMPOUND);
 
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             var actions = new ArrayList<Iota>(actionsTag.size());
             for (Tag actionTag : actionsTag) {
                 var cAction = HexUtils.downcast(actionTag, CompoundTag.TYPE);
-                actions.add(IotaType.deserialize(cAction, world));
+                actions.add(com.bluup.manifestation.common.HexData.deserialize(cAction, world));
             }
             boolean keepOpen = NBTHelper.getBoolean(ctag, "keep_open");
             return new UiButtonIota(label, actions, keepOpen);
@@ -63,7 +74,7 @@ public final class ManifestationUiIotaTypes {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
             boolean keepOpen = NBTHelper.getBoolean(ctag, "keep_open");
-            return displayWithQuotedLabel(keepOpen ? "IntentButton" : "IntentSubmitButton", labelTag, ChatFormatting.GOLD)
+            return displayWithQuotedLabel(keepOpen ? "keep_open_button" : "button", labelTag, ChatFormatting.GOLD)
                 .append(Component.literal(")").withStyle(ChatFormatting.GOLD));
         }
 
@@ -73,13 +84,13 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiInputIota> UI_INPUT = new IotaType<>() {
+    public static final IntentType<UiInputIota> UI_INPUT = new IntentType<>() {
         @Nullable
         @Override
         public UiInputIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             return new UiInputIota(label);
         }
 
@@ -87,7 +98,7 @@ public final class ManifestationUiIotaTypes {
         public Component display(Tag tag) {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            return displayWithQuotedLabel("IntentInput", labelTag, ChatFormatting.YELLOW)
+            return displayWithQuotedLabel("input", labelTag, ChatFormatting.YELLOW)
                 .append(Component.literal(")").withStyle(ChatFormatting.YELLOW));
         }
 
@@ -97,13 +108,13 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiNumericInputIota> UI_NUMERIC_INPUT = new IotaType<>() {
+    public static final IntentType<UiNumericInputIota> UI_NUMERIC_INPUT = new IntentType<>() {
         @Nullable
         @Override
         public UiNumericInputIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             boolean hasCurrent = NBTHelper.getBoolean(ctag, "has_current");
             Double current = hasCurrent ? DoubleIota.deserialize(NBTHelper.get(ctag, "current")).getDouble() : null;
             return new UiNumericInputIota(label, current);
@@ -115,7 +126,7 @@ public final class ManifestationUiIotaTypes {
             var labelTag = NBTHelper.getCompound(ctag, "label");
             boolean hasCurrent = NBTHelper.getBoolean(ctag, "has_current");
 
-            var out = displayWithQuotedLabel("IntentNumericInput", labelTag, ChatFormatting.DARK_AQUA);
+            var out = displayWithQuotedLabel("numeric_input", labelTag, ChatFormatting.DARK_AQUA);
             if (hasCurrent) {
                 double current = DoubleIota.deserialize(NBTHelper.get(ctag, "current")).getDouble();
                 out.append(Component.literal(", " + formatDouble(current)).withStyle(ChatFormatting.GRAY));
@@ -131,13 +142,13 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiCheckboxIota> UI_CHECKBOX = new IotaType<>() {
+    public static final IntentType<UiCheckboxIota> UI_CHECKBOX = new IntentType<>() {
         @Nullable
         @Override
         public UiCheckboxIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             boolean checked = NBTHelper.getBoolean(ctag, "checked");
             return new UiCheckboxIota(label, checked);
         }
@@ -147,8 +158,8 @@ public final class ManifestationUiIotaTypes {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
             boolean checked = NBTHelper.getBoolean(ctag, "checked");
-            return displayWithQuotedLabel("IntentCheckbox", labelTag, ChatFormatting.DARK_GREEN)
-                .append(Component.literal(", " + checked).withStyle(ChatFormatting.GRAY))
+            return displayWithQuotedLabel("checkbox", labelTag, ChatFormatting.DARK_GREEN)
+                .append(", ").append(Component.translatable(checked ? "gui.yes" : "gui.no").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(")").withStyle(ChatFormatting.DARK_GREEN));
         }
 
@@ -158,18 +169,18 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiSelectListIota> UI_SELECT_LIST = new IotaType<>() {
+    public static final IntentType<UiSelectListIota> UI_SELECT_LIST = new IntentType<>() {
         @Nullable
         @Override
         public UiSelectListIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
 
             var optionsTag = NBTHelper.getList(ctag, "options", Tag.TAG_COMPOUND);
             var options = new ArrayList<Iota>(optionsTag.size());
             for (Tag optionTag : optionsTag) {
-                options.add(IotaType.deserialize(NBTHelper.getAsCompound(optionTag), world));
+                options.add(com.bluup.manifestation.common.HexData.deserialize(NBTHelper.getAsCompound(optionTag), world));
             }
 
             int maxRows = NBTHelper.getInt(ctag, "max_rows");
@@ -184,8 +195,9 @@ public final class ManifestationUiIotaTypes {
             var optionsTag = NBTHelper.getList(ctag, "options", Tag.TAG_COMPOUND);
             int maxRows = NBTHelper.getInt(ctag, "max_rows");
             boolean multiSelect = NBTHelper.getBoolean(ctag, "multi_select");
-            return displayWithQuotedLabel("IntentSelectList", labelTag, ChatFormatting.DARK_BLUE)
-                .append(Component.literal(", options=" + optionsTag.size() + ", rows=" + maxRows + ", multi=" + multiSelect).withStyle(ChatFormatting.GRAY))
+            return displayWithQuotedLabel("select_list", labelTag, ChatFormatting.DARK_BLUE)
+                .append(Component.translatable("iota.manifestation.options", optionsTag.size(), maxRows,
+                    Component.translatable(multiSelect ? "gui.yes" : "gui.no")).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(")").withStyle(ChatFormatting.DARK_BLUE));
         }
 
@@ -195,13 +207,13 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiSliderIota> UI_SLIDER = new IotaType<>() {
+    public static final IntentType<UiSliderIota> UI_SLIDER = new IntentType<>() {
         @Nullable
         @Override
         public UiSliderIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             double min = DoubleIota.deserialize(NBTHelper.get(ctag, "min")).getDouble();
             double max = DoubleIota.deserialize(NBTHelper.get(ctag, "max")).getDouble();
             boolean hasCurrent = NBTHelper.getBoolean(ctag, "has_current");
@@ -217,7 +229,7 @@ public final class ManifestationUiIotaTypes {
             double max = DoubleIota.deserialize(NBTHelper.get(ctag, "max")).getDouble();
             boolean hasCurrent = NBTHelper.getBoolean(ctag, "has_current");
 
-            var out = displayWithQuotedLabel("IntentSlider", labelTag, ChatFormatting.AQUA)
+            var out = displayWithQuotedLabel("slider", labelTag, ChatFormatting.AQUA)
                 .append(Component.literal(", " + formatDouble(min) + ", " + formatDouble(max)).withStyle(ChatFormatting.GRAY));
 
             if (hasCurrent) {
@@ -235,13 +247,13 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiSectionIota> UI_SECTION = new IotaType<>() {
+    public static final IntentType<UiSectionIota> UI_SECTION = new IntentType<>() {
         @Nullable
         @Override
         public UiSectionIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
             return new UiSectionIota(label);
         }
 
@@ -249,7 +261,7 @@ public final class ManifestationUiIotaTypes {
         public Component display(Tag tag) {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            return displayWithQuotedLabel("IntentSection", labelTag, ChatFormatting.LIGHT_PURPLE)
+            return displayWithQuotedLabel("section", labelTag, ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal(")").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
@@ -259,18 +271,18 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiDropdownIota> UI_DROPDOWN = new IotaType<>() {
+    public static final IntentType<UiDropdownIota> UI_DROPDOWN = new IntentType<>() {
         @Nullable
         @Override
         public UiDropdownIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var labelTag = NBTHelper.getCompound(ctag, "label");
-            Iota label = IotaType.deserialize(labelTag, world);
+            Iota label = com.bluup.manifestation.common.HexData.deserialize(labelTag, world);
 
             var optionsTag = NBTHelper.getList(ctag, "options", Tag.TAG_COMPOUND);
             var options = new ArrayList<Iota>(optionsTag.size());
             for (Tag optionTag : optionsTag) {
-                options.add(IotaType.deserialize(NBTHelper.getAsCompound(optionTag), world));
+                options.add(com.bluup.manifestation.common.HexData.deserialize(NBTHelper.getAsCompound(optionTag), world));
             }
 
             int selected = NBTHelper.getInt(ctag, "selected");
@@ -283,8 +295,8 @@ public final class ManifestationUiIotaTypes {
             var labelTag = NBTHelper.getCompound(ctag, "label");
             var optionsTag = NBTHelper.getList(ctag, "options", Tag.TAG_COMPOUND);
             int selected = NBTHelper.getInt(ctag, "selected");
-            return displayWithQuotedLabel("IntentDropdown", labelTag, ChatFormatting.BLUE)
-                .append(Component.literal(", options=" + optionsTag.size() + ", selected=" + selected).withStyle(ChatFormatting.GRAY))
+            return displayWithQuotedLabel("dropdown", labelTag, ChatFormatting.BLUE)
+                .append(Component.translatable("iota.manifestation.selected", optionsTag.size(), selected).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(")").withStyle(ChatFormatting.BLUE));
         }
 
@@ -294,21 +306,21 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<UiIdentifiedIota> UI_IDENTIFIED = new IotaType<>() {
+    public static final IntentType<UiIdentifiedIota> UI_IDENTIFIED = new IntentType<>() {
         @Nullable
         @Override
         public UiIdentifiedIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
-            Iota id = IotaType.deserialize(NBTHelper.getCompound(ctag, "id"), world);
-            Iota intent = IotaType.deserialize(NBTHelper.getCompound(ctag, "intent"), world);
+            Iota id = com.bluup.manifestation.common.HexData.deserialize(NBTHelper.getCompound(ctag, "id"), world);
+            Iota intent = com.bluup.manifestation.common.HexData.deserialize(NBTHelper.getCompound(ctag, "intent"), world);
             return new UiIdentifiedIota(id, intent);
         }
 
         @Override
         public Component display(Tag tag) {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
-            Component inner = IotaType.getDisplay(NBTHelper.getCompound(ctag, "intent"));
-            Component id = IotaType.getDisplay(NBTHelper.getCompound(ctag, "id"));
+            Component inner = com.bluup.manifestation.common.HexData.getDisplay(NBTHelper.getCompound(ctag, "intent"));
+            Component id = com.bluup.manifestation.common.HexData.getDisplay(NBTHelper.getCompound(ctag, "id"));
             return Component.empty()
                 .append(inner)
                 .append(Component.literal(" #").withStyle(ChatFormatting.GRAY))
@@ -321,24 +333,24 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<PresenceIntentIota> PRESENCE_INTENT = new IotaType<>() {
+    public static final IntentType<PresenceIntentIota> PRESENCE_INTENT = new IntentType<>() {
         @Nullable
         @Override
         public PresenceIntentIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
-            Vec3 position = at.petrak.hexcasting.api.casting.iota.Vec3Iota.deserialize(NBTHelper.get(ctag, "position")).getVec3();
-            Vec3 facing = at.petrak.hexcasting.api.casting.iota.Vec3Iota.deserialize(NBTHelper.get(ctag, "facing")).getVec3();
+            Vec3 position = com.bluup.manifestation.common.HexData.decode(Vec3.CODEC, ctag.get("position"));
+            Vec3 facing = com.bluup.manifestation.common.HexData.decode(Vec3.CODEC, ctag.get("facing"));
             String dimension = NBTHelper.hasString(ctag, "dimension")
                 ? NBTHelper.getString(ctag, "dimension")
-                : world.dimension().location().toString();
+                : "minecraft:overworld";
             return new PresenceIntentIota(position, facing, dimension);
         }
 
         @Override
         public Component display(Tag tag) {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
-            Vec3 position = at.petrak.hexcasting.api.casting.iota.Vec3Iota.deserialize(NBTHelper.get(ctag, "position")).getVec3();
-            return Component.literal("PresenceIntent(")
+            Vec3 position = com.bluup.manifestation.common.HexData.decode(Vec3.CODEC, ctag.get("position"));
+            return Component.translatable("hexcasting.action.manifestation:presence_intent").append("(")
                 .append(at.petrak.hexcasting.api.casting.iota.Vec3Iota.display(position))
                 .append(Component.literal(")").withStyle(ChatFormatting.GREEN))
                 .withStyle(ChatFormatting.GREEN);
@@ -350,7 +362,7 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<MemoryIota> MEMORY = new IotaType<>() {
+    public static final IntentType<MemoryIota> MEMORY = new IntentType<>() {
         @Nullable
         @Override
         public MemoryIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
@@ -363,7 +375,7 @@ public final class ManifestationUiIotaTypes {
         public Component display(Tag tag) {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
             var id = NBTHelper.getString(ctag, "id");
-            return Component.literal("Memory(\"")
+            return Component.translatable("iota.manifestation.memory").append("(\"")
                 .append(Component.literal(id).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal("\")").withStyle(ChatFormatting.DARK_AQUA))
                 .withStyle(ChatFormatting.DARK_AQUA);
@@ -375,7 +387,7 @@ public final class ManifestationUiIotaTypes {
         }
     };
 
-    public static final IotaType<EquationParticleIota> EQUATION_PARTICLE = new IotaType<>() {
+    public static final IntentType<EquationParticleIota> EQUATION_PARTICLE = new IntentType<>() {
         @Nullable
         @Override
         public EquationParticleIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
@@ -447,8 +459,12 @@ public final class ManifestationUiIotaTypes {
             double animSpeed = NBTHelper.hasDouble(ctag, "anim_speed") ? NBTHelper.getDouble(ctag, "anim_speed") : 1.0;
             int durationTicks = NBTHelper.hasInt(ctag, "duration_ticks") ? NBTHelper.getInt(ctag, "duration_ticks") : 100;
             String x = NBTHelper.getString(ctag, "x");
-            return Component.literal("EquationParticle(")
-                .append(Component.literal("points=" + points + ", mode=" + (useU ? "surface" : "curve") + ", color=" + mode + ", anim=" + animPreset + "@" + String.format(java.util.Locale.ROOT, "%.2f", animSpeed) + ", duration=" + String.format(java.util.Locale.ROOT, "%.1fs", durationTicks / 20.0) + ", x=" + x).withStyle(ChatFormatting.GRAY))
+            return Component.translatable(useU ? "iota.manifestation.surface" : "iota.manifestation.curve").append("(")
+                .append(Component.translatable("iota.manifestation.equation", points,
+                    Component.translatableWithFallback("gui.manifestation.equation_synth.color_mode." + mode, mode),
+                    Component.translatableWithFallback("gui.manifestation.equation_synth.motion." + animPreset, animPreset),
+                    String.format(java.util.Locale.ROOT, "%.2f", animSpeed),
+                    String.format(java.util.Locale.ROOT, "%.1f", durationTicks / 20.0), x).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(")").withStyle(ChatFormatting.LIGHT_PURPLE))
                 .withStyle(ChatFormatting.LIGHT_PURPLE);
         }

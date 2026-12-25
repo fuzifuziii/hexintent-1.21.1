@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 
-public final class EquationParticleIota extends Iota {
+public final class EquationParticleIota extends IntentIota {
     private static final String ANIM_STATIC = "static";
     private static final String ANIM_ROTATE = "rotate";
     private static final String ANIM_BOB = "bob";
@@ -75,7 +75,7 @@ public final class EquationParticleIota extends Iota {
         double animationSpeed,
         int durationTicks
     ) {
-        super(ManifestationUiIotaTypes.EQUATION_PARTICLE, List.of(pointCount));
+        super(() -> ManifestationUiIotaTypes.EQUATION_PARTICLE);
         this.xExpr = Objects.requireNonNull(xExpr, "xExpr");
         this.yExpr = Objects.requireNonNull(yExpr, "yExpr");
         this.zExpr = Objects.requireNonNull(zExpr, "zExpr");
@@ -250,7 +250,7 @@ public final class EquationParticleIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 

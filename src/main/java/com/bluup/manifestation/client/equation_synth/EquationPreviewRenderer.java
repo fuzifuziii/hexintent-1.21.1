@@ -135,15 +135,13 @@ final class EquationPreviewRenderer implements AutoCloseable {
     }
 
     private static BufferBuilder begin() {
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         return builder;
     }
 
     private void upload(BufferBuilder builder, int count) {
-        BufferBuilder.RenderedBuffer rendered = builder.end();
-        if (count == 0) {
-            rendered.release();
+        com.mojang.blaze3d.vertex.MeshData rendered = builder.build();
+        if (rendered == null) {
             pointCount = 0;
             return;
         }
@@ -182,13 +180,12 @@ final class EquationPreviewRenderer implements AutoCloseable {
         RenderSystem.setShader(() -> shader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(matrix, x, y, 0.0f).uv(0.0f, 0.0f).endVertex();
-        builder.vertex(matrix, x, y + h, 0.0f).uv(0.0f, h).endVertex();
-        builder.vertex(matrix, x + w, y + h, 0.0f).uv(w, h).endVertex();
-        builder.vertex(matrix, x + w, y, 0.0f).uv(w, 0.0f).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        builder.addVertex(matrix, x, y, 0.0f).setUv(0.0f, 0.0f);
+        builder.addVertex(matrix, x, y + h, 0.0f).setUv(0.0f, h);
+        builder.addVertex(matrix, x + w, y + h, 0.0f).setUv(w, h);
+        builder.addVertex(matrix, x + w, y, 0.0f).setUv(w, 0.0f);
+        BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.disableBlend();
     }
 

@@ -11,27 +11,27 @@ public final class KotlinNbtBridge {
     }
 
     public static boolean contains(ItemStack stack, String key) {
-        return NBTHelper.contains(stack, key);
+        return NBTHelper.contains(com.bluup.manifestation.common.ItemData.read(stack), key);
     }
 
     public static void putBoolean(ItemStack stack, String key, boolean value) {
-        NBTHelper.putBoolean(stack, key, value);
+        com.bluup.manifestation.common.ItemData.update(stack, tag -> tag.putBoolean(key, value));
     }
 
     public static void putString(ItemStack stack, String key, String value) {
-        NBTHelper.putString(stack, key, value);
+        com.bluup.manifestation.common.ItemData.update(stack, tag -> tag.putString(key, value));
     }
 
     public static void remove(ItemStack stack, String key) {
-        NBTHelper.remove(stack, key);
+        com.bluup.manifestation.common.ItemData.update(stack, tag -> tag.remove(key));
     }
 
     public static boolean getBoolean(ItemStack stack, String key) {
-        return NBTHelper.getBoolean(stack, key, false);
+        return NBTHelper.getBoolean(com.bluup.manifestation.common.ItemData.read(stack), key, false);
     }
 
     public static String getString(ItemStack stack, String key) {
-        String value = NBTHelper.getString(stack, key);
+        String value = NBTHelper.getString(com.bluup.manifestation.common.ItemData.read(stack), key);
         return value != null ? value : "";
     }
 

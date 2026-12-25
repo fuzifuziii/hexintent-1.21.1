@@ -11,9 +11,8 @@ class MishapRequiresSplinterWill : Mishap() {
     override fun accentColor(ctx: CastingEnvironment, errorCtx: Context): FrozenPigment =
         dyeColor(DyeColor.LIGHT_BLUE)
 
-    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: MutableList<Iota>) {
-    }
+    override fun execute(env: CastingEnvironment, errorCtx: Context, stack: at.petrak.hexcasting.api.utils.TreeList<Iota>) = stack
 
     override fun errorMessage(ctx: CastingEnvironment, errorCtx: Context): Component =
-        Component.literal("this pattern can only be cast by a splinter")
+        Component.translatable("message.manifestation.splinter.only")
 }

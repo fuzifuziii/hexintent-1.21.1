@@ -114,7 +114,7 @@ class CircleProjectorBlock(properties: Properties) : BlockCircleComponent(proper
             val exits = exitsFrom(enterDir, pos, bs, world)
             if (choice == null) {
                 world.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f)
-                return ControlFlow.Continue(imageIn.copy(stack = imageIn.stack + NullIota()), exits)
+                return ControlFlow.Continue(imageIn.copy(stack = imageIn.stack.appended(NullIota())), exits)
             }
             val image = IntentProjection.runChoice(choice, imageIn, env) ?: return ControlFlow.Stop()
             return ControlFlow.Continue(image, exits)
@@ -137,7 +137,7 @@ class CircleProjectorBlock(properties: Properties) : BlockCircleComponent(proper
             Component.translatable("hexcasting.tooltip.manifestation.circle_projector.waiting", pos.toShortString()),
             ItemStack(this)
         )
-        return ControlFlow.Continue(imageIn.copy(stack = imageIn.stack.dropLast(1)), listOf(Pair.of(pos, enterDir)))
+        return ControlFlow.Continue(imageIn.copy(stack = imageIn.stack.dropRight(1)), listOf(Pair.of(pos, enterDir)))
     }
 
     private fun refuse(

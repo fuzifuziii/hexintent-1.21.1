@@ -15,7 +15,6 @@ import at.petrak.hexcasting.api.casting.mishaps.MishapStackSize
 import at.petrak.hexcasting.api.mod.HexConfig
 import com.bluup.manifestation.common.menu.MenuPayload
 import com.bluup.manifestation.server.mishap.MishapMenuHexFailed
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.MinecraftServer
 
@@ -33,11 +32,12 @@ object MenuHexReader {
     private var stepsTick = -1
 
     fun register() {
-        ServerLifecycleEvents.SERVER_STARTING.register(ServerLifecycleEvents.ServerStarting { started ->
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartingEvent::class.java, { event ->
+            val started = event.server
             server = started
             stepsTick = -1
         })
-        ServerLifecycleEvents.SERVER_STOPPED.register(ServerLifecycleEvents.ServerStopped { _ ->
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent::class.java, { event ->
             server = null
         })
     }

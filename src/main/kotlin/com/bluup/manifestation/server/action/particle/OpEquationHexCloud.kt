@@ -63,7 +63,7 @@ object OpEquationHexCloud : Action {
 
         val follow = when (anchorOrOffsetIota) {
             is EntityIota -> {
-                val entity = anchorOrOffsetIota.entity
+                val entity = anchorOrOffsetIota.getEntity(env.world)
                 env.assertEntityInRange(entity)
                 val offset = if (stack.isNotEmpty() && stack[stack.lastIndex] is Vec3Iota) {
                     val maybeOffset = (stack[stack.lastIndex] as Vec3Iota).vec3
@@ -183,8 +183,8 @@ object OpEquationHexCloud : Action {
             follow.offset
         )
 
-        val image2 = image.withUsedOp().copy(stack = stack)
-        return OperationResult(image2, listOf(), continuation, HexEvalSounds.NORMAL_EXECUTE)
+        val image2 = image.withUsedOp().copy(stack = at.petrak.hexcasting.api.utils.TreeList.from(stack))
+        return OperationResult(image2, listOf(), continuation, HexEvalSounds.NORMAL_EXECUTE.get())
     }
 
     private data class FollowBinding(

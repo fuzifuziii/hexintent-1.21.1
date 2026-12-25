@@ -3,17 +3,16 @@ package com.bluup.manifestation.client.hud;
 import at.petrak.hexcasting.api.misc.MediaConstants;
 import at.petrak.hexcasting.common.lib.HexItems;
 import com.bluup.manifestation.server.item.ItemManifestationStaff;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 public final class StaffBatteryHudOverlay {
-    private static final ItemStack DUST_ICON = new ItemStack(HexItems.AMETHYST_DUST);
+    private static final ItemStack DUST_ICON = new ItemStack(HexItems.AMETHYST_DUST.get());
 
     public static void register() {
-        HudRenderCallback.EVENT.register(StaffBatteryHudOverlay::render);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) -> render(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
 
     private static void render(GuiGraphics graphics, float tickDelta) {

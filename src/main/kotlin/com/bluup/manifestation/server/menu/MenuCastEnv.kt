@@ -48,6 +48,7 @@ open class MenuCastEnv(
 
         override fun removeXp(amount: Int) {}
 
+        override fun nauseate(ticks: Int) {}
         override fun blind(ticks: Int) {}
     }
 

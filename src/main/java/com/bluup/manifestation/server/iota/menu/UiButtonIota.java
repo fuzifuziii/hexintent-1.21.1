@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class UiButtonIota extends Iota {
+public final class UiButtonIota extends IntentIota {
     private final Iota label;
     private final List<Iota> actions;
     private final boolean keepOpen;
@@ -24,7 +24,7 @@ public final class UiButtonIota extends Iota {
     }
 
     public UiButtonIota(Iota label, List<Iota> actions, boolean keepOpen) {
-        super(ManifestationUiIotaTypes.UI_BUTTON, List.of(label, List.copyOf(actions), keepOpen));
+        super(() -> ManifestationUiIotaTypes.UI_BUTTON);
         this.label = label;
         this.actions = List.copyOf(actions);
         this.keepOpen = keepOpen;
@@ -54,7 +54,7 @@ public final class UiButtonIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -80,10 +80,10 @@ public final class UiButtonIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         ListTag actionList = new ListTag();
         for (Iota action : actions) {
-            actionList.add(IotaType.serialize(action));
+            actionList.add(com.bluup.manifestation.common.HexData.serialize(action));
         }
         NBTHelper.putList(out, "actions", actionList);
         if (keepOpen) {

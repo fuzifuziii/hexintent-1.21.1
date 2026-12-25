@@ -1,11 +1,10 @@
 package com.bluup.manifestation.client.render;
 
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.lang.reflect.Method;
 
 public final class IrisCompat {
-    private static final boolean INSTALLED = FabricLoader.getInstance().isModLoaded("iris");
+    private static final boolean INSTALLED = net.neoforged.fml.ModList.get().isLoaded("iris");
 
     private static Object api;
     private static Method shaderPackInUse;

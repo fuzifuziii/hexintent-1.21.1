@@ -152,7 +152,7 @@ public final class MenuEntryState {
                     buf.writeVarInt(i);
                 }
             }
-            case BUTTON, SECTION -> buf.writeComponent(label);
+            case BUTTON, SECTION -> com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.encode(buf, label);
         }
     }
 
@@ -174,7 +174,7 @@ public final class MenuEntryState {
                 }
                 yield selectList(selected);
             }
-            case BUTTON, SECTION -> label(kind, buf.readComponent());
+            case BUTTON, SECTION -> label(kind, com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.decode(buf));
         };
     }
 

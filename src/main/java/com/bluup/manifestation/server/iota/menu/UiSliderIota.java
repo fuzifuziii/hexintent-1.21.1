@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class UiSliderIota extends Iota {
+public final class UiSliderIota extends IntentIota {
     private final Iota label;
     private final double min;
     private final double max;
@@ -20,10 +20,7 @@ public final class UiSliderIota extends Iota {
     private final int size;
 
     public UiSliderIota(Iota label, double min, double max, Double current) {
-        super(
-            ManifestationUiIotaTypes.UI_SLIDER,
-            List.of(label, min, max, current != null, current != null ? current : min)
-        );
+        super(() -> ManifestationUiIotaTypes.UI_SLIDER);
         this.label = label;
         this.min = min;
         this.max = max;
@@ -54,7 +51,7 @@ public final class UiSliderIota extends Iota {
     }
 
     @Override
-    public boolean isTruthy() {
+    public boolean isTruthy(at.petrak.hexcasting.api.casting.eval.CastingEnvironment env) {
         return true;
     }
 
@@ -73,7 +70,7 @@ public final class UiSliderIota extends Iota {
     @Override
     public @NotNull Tag serialize() {
         CompoundTag out = new CompoundTag();
-        NBTHelper.put(out, "label", IotaType.serialize(label));
+        NBTHelper.put(out, "label", com.bluup.manifestation.common.HexData.serialize(label));
         NBTHelper.putDouble(out, "min", min);
         NBTHelper.putDouble(out, "max", max);
         NBTHelper.putBoolean(out, "has_current", hasCurrent);

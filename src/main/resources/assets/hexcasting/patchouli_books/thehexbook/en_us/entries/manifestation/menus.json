@@ -112,16 +112,16 @@
     {
       "type": "patchouli:text",
       "text": "hexcasting.page.manifestation.intents_state_intro",
-      "title": "Menu State"
+      "title": "hexcasting.page.manifestation.intents_state_intro.title"
     },
     {
       "type": "patchouli:text",
       "text": "hexcasting.page.manifestation.intents_state_intro.2",
-      "title": "Global and Local State"
+      "title": "hexcasting.page.manifestation.intents_state_intro.2.title"
     },
     {
       "type": "patchouli:text",
-      "text": "It will only receive the state deliberately read. It can also read state from inputs not currently visible. This is known as the global state."
+      "text": "hexcasting.page.manifestation.intents_state_intro.3"
     },
     {
       "type": "hexcasting:pattern",

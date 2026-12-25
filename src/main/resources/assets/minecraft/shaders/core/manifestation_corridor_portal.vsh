@@ -20,6 +20,7 @@ void main() {
 
     localPos = pos;
     camLocal = (inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-    vertexDistance = fog_distance(ModelViewMat, pos, FogShape);
-    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+    vec4 viewPos = ModelViewMat * vec4(pos, 1.0);
+    vertexDistance = fog_distance(viewPos.xyz, FogShape);
+    gl_Position = ProjMat * viewPos;
 }

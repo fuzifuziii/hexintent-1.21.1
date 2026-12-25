@@ -292,7 +292,7 @@ public final class MenuEntry {
 
     public void write(FriendlyByteBuf buf) {
         buf.writeEnum(kind);
-        buf.writeComponent(label);
+        com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.encode(buf, label);
         if (kind == Kind.BUTTON) {
             buf.writeVarInt(actions.size());
             for (StoredIota a : actions) {
@@ -329,7 +329,7 @@ public final class MenuEntry {
             buf.writeVarInt(selectOptions.size());
             for (int i = 0; i < selectOptions.size(); i++) {
                 selectOptions.get(i).write(buf);
-                buf.writeComponent(selectOptionLabels.get(i));
+                com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.encode(buf, selectOptionLabels.get(i));
             }
             buf.writeVarInt(selectMaxRows);
             buf.writeBoolean(selectMulti);
@@ -339,7 +339,7 @@ public final class MenuEntry {
         if (kind == Kind.DROPDOWN) {
             buf.writeVarInt(dropdownOptions.size());
             for (Component option : dropdownOptions) {
-                buf.writeComponent(option);
+                com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.encode(buf, option);
             }
             buf.writeVarInt(dropdownSelected);
             return;
@@ -352,7 +352,7 @@ public final class MenuEntry {
 
     public static MenuEntry read(FriendlyByteBuf buf) {
         Kind kind = buf.readEnum(Kind.class);
-        Component label = buf.readComponent();
+        Component label = com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.decode(buf);
         if (kind == Kind.INPUT) {
             return MenuEntry.input(label);
         }
@@ -381,7 +381,7 @@ public final class MenuEntry {
             Component[] optionLabels = new Component[n];
             for (int i = 0; i < n; i++) {
                 options[i] = StoredIota.read(buf);
-                optionLabels[i] = buf.readComponent();
+                optionLabels[i] = com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.decode(buf);
             }
             int maxRows = buf.readVarInt();
             boolean multi = buf.readBoolean();
@@ -392,7 +392,7 @@ public final class MenuEntry {
             int n = buf.readVarInt();
             Component[] options = new Component[n];
             for (int i = 0; i < n; i++) {
-                options[i] = buf.readComponent();
+                options[i] = com.bluup.manifestation.common.ManifestationNetworking.COMPONENT.decode(buf);
             }
             int selected = buf.readVarInt();
             return MenuEntry.dropdown(label, List.of(options), selected);

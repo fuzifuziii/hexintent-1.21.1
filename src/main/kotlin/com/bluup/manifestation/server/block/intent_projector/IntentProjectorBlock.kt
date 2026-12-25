@@ -27,6 +27,7 @@ import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
 
 class IntentProjectorBlock(properties: Properties) : HorizontalDirectionalBlock(properties), EntityBlock {
+    override fun codec(): com.mojang.serialization.MapCodec<IntentProjectorBlock> = simpleCodec(::IntentProjectorBlock)
 
     init {
         registerDefaultState(
@@ -65,7 +66,13 @@ class IntentProjectorBlock(properties: Properties) : HorizontalDirectionalBlock(
         return IntentProjectorBlockEntity(pos, state)
     }
 
-    override fun use(
+    override fun useItemOn(stack: net.minecraft.world.item.ItemStack, state: BlockState, level: Level, pos: BlockPos,
+                           player: Player, hand: InteractionHand, hit: BlockHitResult): net.minecraft.world.ItemInteractionResult =
+        net.minecraft.world.ItemInteractionResult.valueOf(interact(state, level, pos, player, hand, hit).name.let {
+            if (it == "PASS") "SKIP_DEFAULT_BLOCK_INTERACTION" else it
+        })
+
+    private fun interact(
         state: BlockState,
         level: Level,
         pos: BlockPos,

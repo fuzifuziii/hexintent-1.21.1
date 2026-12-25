@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.properties.AttachFace
 import net.minecraft.world.level.block.state.properties.IntegerProperty
 
 class IntentRelayEmitterBlock(properties: Properties) : FaceAttachedHorizontalDirectionalBlock(properties) {
+    override fun codec(): com.mojang.serialization.MapCodec<IntentRelayEmitterBlock> = simpleCodec(::IntentRelayEmitterBlock)
 
     init {
         registerDefaultState(
